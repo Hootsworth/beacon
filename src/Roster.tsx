@@ -1,4 +1,15 @@
 import { PartnerFile } from "./Awards";
+import {
+  HeartPulse,
+  GraduationCap,
+  Radio,
+  Truck,
+  Headphones,
+  FlaskConical,
+  UserPlus,
+  Handshake,
+} from "lucide-react";
+import { award } from "./records";
 import { heroLine, effect } from "./radio";
 import { iconsByStat } from "./Terminal";
 import { useEffect, useState, type ComponentType } from "react";
@@ -154,7 +165,7 @@ export function Roster({
     active = g.line.includes(i),
     live = g.state === "Live",
     editable = owned && !live,
-    career = g.mode === "Career";
+    career = g.mode === "Career" && !g.seasonal.practice;
   const [tab, set] = useState(0),
     [delta, change] = useState([0, 0, 0, 0, 0]),
     [answer, ask] = useState(""),
@@ -166,7 +177,7 @@ export function Roster({
     ...g.line,
     ...g.heroes.map((v) => v.id).filter((id) => !g.line.includes(id)),
   ];
-  const price = i >= 14 ? 1200 : 0,
+  const price = i >= 14 ? 1200 - 120 * a.rooms[6] : 0,
     steps = i === 13 ? 1 : 2,
     eligible =
       i < 11
@@ -276,6 +287,13 @@ export function Roster({
                     {roles[i]} · Level {h.level}
                   </b>
                   <span>
+                    {career &&
+                      g.seasonal.morale &&
+                      "F" +
+                        g.seasonal.fatigue[i] +
+                        " · M" +
+                        g.seasonal.spirit[i] +
+                        " · "}
                     {active ? "On duty" : owned ? "Reserve" : "Candidate"}{" "}
                     &nbsp; ◆ &nbsp; {h.wins} wins
                   </span>
@@ -426,7 +444,7 @@ export function Roster({
               {panel === 2 && (
                 <>
                   <h4>Equipment · choose one</h4>
-                  {gear.map((item, k) => (
+                  {gear.slice(0, 7 + a.rooms[5]).map((item, k) => (
                     <button
                       key={k}
                       className={
@@ -460,21 +478,35 @@ export function Roster({
                   <h4>
                     Headquarters · ${g.money} · Rank {rank(g)}
                   </h4>
+                  <p>Three levels per department · $500 / $1,000 / $1,500</p>
                   {rooms.map((name, k) => {
-                    const l = a.rooms[k];
+                    const l = a.rooms[k],
+                      RoomIcon = [
+                        HeartPulse,
+                        GraduationCap,
+                        Radio,
+                        Truck,
+                        Headphones,
+                        FlaskConical,
+                        UserPlus,
+                        Handshake,
+                      ][k];
                     return (
                       <button
                         className="node"
                         key={k}
-                        disabled={live || l >= 2 || g.money < (l + 1) * 500}
+                        disabled={live || l >= 3 || g.money < (l + 1) * 500}
                         onClick={() => {
                           if (buy(g, k)) commit();
                         }}
                       >
-                        {name} {l}/2 ·{" "}
-                        {l === 2
-                          ? "Max · " + perks[k][1]
-                          : perks[k][l] + " · $" + (l + 1) * 500}
+                        <RoomIcon size={20} />
+                        <span>
+                          {name} {l}/3 ·{" "}
+                          {l === 3
+                            ? "Max · " + perks[k][2]
+                            : perks[k][l] + " · $" + (l + 1) * 500}
+                        </span>
                       </button>
                     );
                   })}
@@ -529,13 +561,14 @@ export function Roster({
                               a.chain[i - 11] +
                               "/" +
                               steps
-                            : "Contract · $1200"}
+                            : "Contract · $" + price}
                       </p>
                       <button
                         disabled={!eligible}
                         onClick={() => {
                           g.money -= price;
                           g.owned.push(i);
+                          award(g);
                           celebrate(true);
                           effect("win");
                           heroLine(i);

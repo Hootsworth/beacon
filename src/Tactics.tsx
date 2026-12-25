@@ -1,3 +1,4 @@
+import { charges, has } from "./season";
 import {
   Link2,
   Route,
@@ -38,8 +39,9 @@ export function LinkMap({ g, inspect }: { g: Game; inspect: () => void }) {
         preserveAspectRatio="none"
         aria-hidden
       >
-        {l && (
+        {l && (g.state === "Ready" || g.clock - (l.born ?? 0) < 4) && (
           <polyline
+            key={l.ids.join("-")}
             points={pts(l.sites.map((i) => sites[i]))}
             className="linkWire"
           />
@@ -58,31 +60,13 @@ export function LinkMap({ g, inspect }: { g: Game; inspect: () => void }) {
             </text>
           </g>
         ))}
-        {g.calls.map((c) => {
-          const m = c.chase;
-          if (!m || !["Open", "Outbound"].includes(c.phase)) return null;
-          return (
-            <g key={c.id}>
-              <polyline
-                points={pts(m.path)}
-                stroke="#09252c"
-                fill="none"
-                strokeWidth="7"
-              />
-              <polyline
-                points={pts(m.path)}
-                fill="none"
-                stroke="#ffe0a1"
-                strokeWidth="3"
-                strokeDasharray="7 6"
-              />
-            </g>
-          );
-        })}
       </svg>
       <button className="opsBar" title="Crossed Lines guide" onClick={inspect}>
         <span>
-          <Zap /> Commands <b>{o.charges}/2</b>
+          <Zap /> Commands{" "}
+          <b>
+            {o.charges}/{charges(g)}
+          </b>
         </span>
         <span>
           <ShieldAlert /> Threat <b>{o.threat}/3</b>
@@ -106,7 +90,6 @@ export function Plan({
   open,
 }: Controls & { open: (c: Call) => void }) {
   const l = g.ops.link,
-    m = c.chase,
     second = l?.ids.includes(c.id)
       ? g.calls.find(
           (v) => v !== c && l.ids.includes(v.id) && v.phase !== "Returning",
@@ -124,8 +107,19 @@ export function Plan({
           </b>
           {consequence(g, c)}
           {second && (
-            <button onClick={() => open(second)}>
-              {brief(second)[0]} · {Math.ceil(second.left)}s <ArrowRight />
+            <button
+              className="linkSwitch"
+              style={
+                {
+                  "--p": Math.max(
+                    0,
+                    Math.min(1, second.left / (second.total || 1)),
+                  ),
+                } as React.CSSProperties
+              }
+              onClick={() => open(second)}
+            >
+              {brief(second)[0]} <ArrowRight />
             </button>
           )}
         </div>
@@ -152,14 +146,6 @@ export function Plan({
                 fill={g.ops.closures.includes(i) ? "#ff7a4c" : "#37645e"}
               />
             ))}
-            {m && (
-              <polyline
-                points={pts(m.path)}
-                fill="none"
-                stroke="#feb746"
-                strokeWidth="17"
-              />
-            )}
             <polyline
               points={pts(plan.route)}
               fill="none"
@@ -181,6 +167,7 @@ export function Plan({
             <b>
               {field ? "Field" : "HQ"} · ETA {plan.eta.toFixed(1)}s
             </b>
+            {!plan.valid && <span>Too late · try a faster team</span>}
             {field && <span>Solo · +5s rest</span>}
             {plan.delayed && <span>Includes 3s detour</span>}
           </div>
@@ -196,7 +183,7 @@ export function Commands({ g, c, commit }: Pair & { commit: () => void }) {
       {c.phase === "Open" && (
         <>
           <b>
-            <Zap /> Commands · {g.ops.charges}/2
+            <Zap /> Commands · {g.ops.charges}/{charges(g)}
           </b>
           <div>
             <button
@@ -223,7 +210,13 @@ export function Commands({ g, c, commit }: Pair & { commit: () => void }) {
       )}
       {c.scan !== undefined && (
         <strong>
-          Scan · {skills[c.scan]} {target(g, c)[c.scan]}/10
+          Scan ·{" "}
+          {target(g, c)
+            .map((v, i) => ({ v, i }))
+            .sort((a, b) => b.v - a.v)
+            .slice(0, Math.max(1 + Number(has(g, 6)), g.agency.rooms[2]))
+            .map(({ i, v }) => skills[i] + " " + v + "/10")
+            .join(" · ")}
         </strong>
       )}
     </div>
@@ -259,7 +252,7 @@ export function Guide({ g }: { g: Game }) {
         escape to intercept them along their route.
       </p>
       <h3>
-        <Zap /> Commands · {g.ops.charges}/2
+        <Zap /> Commands · {g.ops.charges}/{charges(g)}
       </h3>
       <p>
         Scan reveals one requirement. Closing roads buys six seconds, but new

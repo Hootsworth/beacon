@@ -84,6 +84,7 @@ export function operations(threat = 0, round = 0) {
           sites: number[];
           won: number;
           lost: number;
+          born?: number;
         },
     event: "",
     until: 0,

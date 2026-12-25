@@ -30,6 +30,20 @@ Resolving one linked emergency can change the other. Dispatch both teams early t
 | **Endless** | Keep the city’s reputation above zero under increasing pressure | Start with a copy of your Career squad and chase a personal best |
 | **Roguelike** | Survive seven shifts and protect three critical locations in the finale | Draft a fresh squad and choose upgrades between shifts |
 
+### One More Shift · 3.1–3.4
+
+Open **Briefing** on the city map to check the weather, compare three optional contracts and inspect your squad before starting the clock. Select an incident directly to jump into a shift. **Field plan** shows your current rules during play.
+
+| Career briefing | Roguelike draft |
+| --- | --- |
+| ![Three contracts and a squad readiness forecast](docs/Briefing.png) | ![Choose one run upgrade from three options](docs/Draft.png) |
+
+- **Career** pays a contract once at shift end. Rotate tired heroes out or disable fatigue and morale in Settings. Eight departments each have three upgrade levels.
+- **Roguelike** offers 12 upgrades across three rarities. Choose one of three between shifts, with a single reroll for the whole run.
+- **Endless** pauses every three minutes for a new pressure. Your selection is worth 500 points and stays active.
+- **Challenges** on the dashboard offers a daily UTC scenario and shareable shift codes. Codes recreate the seed and rules using a standard agency. **Retry in practice** starts from your actual opening lineup. Neither grants Career money or XP.
+- **Records** tracks best shifts, daily streaks, hero and pair leaders, eight commendations and console themes. Scores use your save. There is no public ranking service.
+
 ### Partners
 
 Five successful calls together unlock a pair technique. Keep your chemistry bonus or trade it once per shift for an ability. Lux and Jet can map another incident, while Pulse and Alloy can shield their crew from injury. Every hero has three mastery feats, with alternate travel and recovery options and a gold portrait to earn.

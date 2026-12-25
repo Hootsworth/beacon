@@ -1,0 +1,282 @@
+main .hubBody nav {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.55em;
+}
+main .hubBody nav button {
+  font-size: clamp(13px, 1.25vw, 22px);
+  gap: 0.5em;
+  padding: 0.5em 0.75em;
+}
+main .hubBody nav svg:last-child {
+  width: 0.8em;
+}
+main header {
+  gap: 1.2vw;
+}
+header .briefButton {
+  color: #8cedd6;
+  background: #123739;
+  padding: 0.58em 0.85em;
+  border: 1px solid #3e716c;
+  font-size: 0.94em;
+}
+header .briefButton:hover {
+  background: #26605e;
+}
+.dialog:has(.dispatchDesk) {
+  width: min(910px, 94vw);
+  background: radial-gradient(ellipse at top left, #1a4346, #081f25 80%);
+  border-color: #618888;
+  border-top-color: var(--gold);
+}
+.dialog:has(.dispatchDesk) > h2 {
+  margin: 0.1em 0 0.55em;
+  font-size: 2em;
+  font-style: italic;
+  text-transform: uppercase;
+}
+.dispatchDesk {
+  font-size: 1.03em;
+  text-align: left;
+}
+.forecastRow,
+.draw,
+.recordGrid,
+.medalGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7em;
+}
+.forecastRow > div,
+.recordGrid > div,
+.medalGrid > div {
+  padding: 0.85em;
+  background: #061b20aa;
+  border: 1px solid #315259;
+}
+.dispatchDesk small,
+.dispatchDesk code,
+.dialog > code {
+  font:
+    600 0.78em "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #95e3d6;
+}
+.dispatchDesk small,
+.deskLabel,
+.deskButtons,
+.medalGrid > div {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+}
+.dispatchDesk small svg {
+  width: 1.35em;
+  height: 1.35em;
+}
+.dispatchDesk strong {
+  display: block;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 1.35em;
+  line-height: 1.05;
+  margin: 0.3em 0;
+  color: #fff1ce;
+}
+.dutyStrip {
+  display: flex;
+  gap: 0.45em;
+  margin: 1em 0 0.5em;
+}
+.dutyStrip > span {
+  flex: 1;
+  max-width: 12%;
+  text-align: center;
+  color: #153237;
+  background: #ecdab9;
+  font-weight: 800;
+  border: 1px solid #ead7b3;
+  text-transform: uppercase;
+}
+.dutyStrip .face {
+  aspect-ratio: 1.25;
+}
+.dutyStrip small {
+  justify-content: center;
+  color: #c4e8dd;
+  background: #183436;
+  font-size: 0.68em;
+  padding: 0.25em;
+}
+.deskLabel,
+.deskButtons {
+  justify-content: space-between;
+  padding: 0.7em 0;
+  text-transform: uppercase;
+  color: #f9c664;
+  letter-spacing: 0.06em;
+}
+.deskButtons {
+  padding-bottom: 0;
+}
+.dialog .dispatchDesk .draw button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 1em;
+  gap: 0.28em;
+  border: 1px solid #528887;
+  background: linear-gradient(145deg, #1d5052, #0e3138);
+  text-transform: none;
+  animation: deal 0.28s backwards;
+}
+.draw button:nth-child(2) {
+  animation-delay: 0.08s !important;
+}
+.draw button:nth-child(3) {
+  animation-delay: 0.16s !important;
+}
+.dialog .dispatchDesk .draw button.Rare {
+  border-color: #91aefe;
+  background: linear-gradient(130deg, #244766, #182940);
+}
+.dialog .dispatchDesk .draw button.Legendary {
+  border-color: #eeb857;
+  background: linear-gradient(130deg, #754822, #39271f);
+}
+.dialog .dispatchDesk button[aria-pressed="true"],
+.dialog .dispatchDesk .draw button:enabled:hover {
+  border-color: #ffe18b;
+  box-shadow: inset 0 -4px var(--gold);
+  background: #245f59;
+}
+.dialog .dispatchDesk button[aria-pressed="true"] small {
+  color: #ffc65c;
+}
+.dispatchDesk em {
+  font-size: 0.8em;
+  color: #ffd382;
+}
+.dispatchDesk p {
+  font-size: 0.95em;
+  margin: 0.55em 0;
+  color: #c0dcd7;
+}
+.recordGrid {
+  grid-template-columns: repeat(4, 1fr);
+}
+.recordGrid strong {
+  font-size: 1.7em;
+  margin-bottom: 0;
+}
+.medalGrid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45em;
+}
+.medalGrid > div {
+  color: #83a8a7;
+  padding: 0.55em 0.85em;
+}
+.medalGrid span {
+  display: block;
+  font-size: 0.88em;
+}
+.medalGrid .earnedBadge {
+  color: #ffcb73;
+  background: #4b3b23;
+  border-color: #ab8449;
+}
+.today {
+  background:
+    linear-gradient(105deg, #092429ed, #13424bd9),
+    url(/modes.png) center/cover;
+  padding: 1.25em;
+  border: 1px solid #45817a;
+}
+.today strong {
+  font-size: 2em;
+  font-style: italic;
+}
+.today code,
+.dialog > code {
+  margin: 0 1em;
+  user-select: all;
+}
+.dispatchDesk input {
+  min-width: 19em;
+}
+.skin1 {
+  --gold: #ffac54;
+  --aqua: #ffd98a;
+}
+.skin2 {
+  --gold: #d6b5ff;
+  --aqua: #bda9ff;
+}
+.skin1 .hub,
+.skin1 header {
+  box-shadow: inset 0 0 45px #ff9d3130;
+}
+.skin2 .hub,
+.skin2 header {
+  box-shadow: inset 0 0 65px #ac66ff55;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+@media (max-height: 770px) {
+  .dispatchDesk {
+    font-size: 0.95em;
+  }
+  .dialog:has(.dispatchDesk) {
+    padding: 1.2em;
+  }
+  .forecastRow > div {
+    padding: 0.65em;
+  }
+}
+.sheet3 .node {
+  display: flex;
+  gap: 0.65em;
+}
+.sheet3 .node svg {
+  color: #11605d;
+  flex: none;
+}
+.sheet3 .node:hover svg {
+  color: inherit;
+}
+main.skin1 .poster,
+main.skin1 .card.Ready .face {
+  border-color: #feb960;
+}
+main.skin2 .poster,
+main.skin2 .card.Ready .face {
+  border-color: #b6afff;
+}
+main.skin1 .hubBody nav button,
+main.skin1 .card.Ready {
+  box-shadow: inset 0 -3px #ffb957;
+}
+main.skin2 .hubBody nav button,
+main.skin2 .card.Ready {
+  box-shadow: inset 0 -3px #b6afff;
+}
+main.skin1 .hubTop,
+main.skin1 .map {
+  border-color: #feb960;
+}
+main.skin2 .hubTop,
+main.skin2 .map {
+  border-color: #b6afff;
+}
+.dialog:has(.dispatchDesk) .deskButtons code {
+  user-select: all;
+}

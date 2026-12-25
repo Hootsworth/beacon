@@ -11,6 +11,9 @@ export const gear = [
   "Relay • +2 intellect, −1 combat",
   "Diplomat • +2 charisma, −1 intellect",
   "Gauntlets • +2 combat, −1 charisma",
+  "Prototype • +3 intellect, −2 vigor",
+  "Exosuit • +3 vigor, −2 mobility",
+  "Vector • +3 mobility, −2 combat",
 ];
 const changes = [
   [0, 0, 0, 0, 0],
@@ -20,6 +23,9 @@ const changes = [
   [-1, 0, 0, 0, 2],
   [0, 0, 0, 2, -1],
   [2, 0, 0, -1, 0],
+  [0, -2, 0, 0, 3],
+  [0, 3, -2, 0, 0],
+  [-2, 0, 3, 0, 0],
 ];
 export const extraction = (c: Call) =>
   c.extraction ?? [0, 4, 6, 8, 13, 16].includes(c.type);
@@ -49,11 +55,47 @@ export function modifier(h: Hero, j: number, reinforced: boolean, c?: Call) {
       : 0)
   );
 }
-export const rooms = ["Clinic", "Training room", "Operations"];
+export const rooms = [
+  "Clinic",
+  "Training room",
+  "Intelligence",
+  "Transport",
+  "Communications",
+  "Research lab",
+  "Recruitment",
+  "Public relations",
+];
 export const perks = [
-  ["+1 kit", "+2 kits"],
-  ["1 extra drill", "2 extra drills"],
-  ["10s weather warning", "20s weather warning"],
+  ["+1 kit", "+2 kits", "+3 kits"],
+  ["1 extra drill", "2 extra drills", "3 extra drills"],
+  [
+    "10s weather warning",
+    "20s warning and double scans",
+    "30s warning and triple scans",
+  ],
+  ...[
+    "5% faster ground travel",
+    "1 extra command",
+    "1 experimental loadout",
+    "10% hiring discount",
+    "+1 local trust per win",
+  ].map((name, i) => [
+    name,
+    [
+      "10% faster ground travel",
+      "2 extra commands",
+      "2 experimental loadouts",
+      "20% hiring discount",
+      "+2 local trust per win",
+    ][i],
+    [
+      "15% faster ground travel",
+      "3 extra commands",
+      "3 experimental loadouts",
+      "30% hiring discount",
+      "+3 local trust per win",
+    ][i],
+  ]),
 ];
 export const objectives = [
   "Cover all districts",
@@ -78,7 +120,7 @@ export function shift() {
 }
 export function agency() {
   return {
-    rooms: [0, 0, 0],
+    rooms: rooms.map(() => 0),
     drills: 0,
     chain: [0, 0, 0],
     turn: 0,
@@ -93,13 +135,14 @@ export function buy(g: Game, i: number) {
   const a = g.agency,
     l = a.rooms[i],
     cost = (l + 1) * 500;
-  if (g.mode !== "Career" || g.state === "Live" || !(l < 2) || g.money < cost)
+  if (g.mode !== "Career" || g.state === "Live" || !(l < 3) || g.money < cost)
     return false;
   g.money -= cost;
   a.rooms[i]++;
   if (g.state === "Ready") {
     if (i === 0) g.kits++;
     if (i === 1) a.drills++;
+    if (i === 4) g.ops.charges++;
   }
   return true;
 }

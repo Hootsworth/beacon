@@ -28,7 +28,9 @@ export function partner(g: Game, team: number[]) {
     key,
     move: technique(a, b),
     wins: g.bonds[key] ?? 0,
-    used: g.spentPairs.includes(key),
+    used:
+      g.spentPairs.filter((k) => k === key).length >=
+      (g.seasonal.perks.includes(10) ? 2 : 1),
   };
 }
 export function otherSite(g: Game, c: Call, sites: number[][]) {

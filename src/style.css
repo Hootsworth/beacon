@@ -232,6 +232,24 @@ button.gold {
 .weather {
   right: 1.2%;
   top: 3%;
+  overflow: hidden;
+  padding-bottom: 0.82em;
+}
+.weather::after,
+.forecast::after,
+.chainText button.linkSwitch::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: calc(var(--p, 0) * 100%);
+  background: var(--aqua);
+  opacity: 0.85;
+  transition: width 70ms linear;
+}
+.forecast::after {
+  background: var(--gold);
 }
 .feed {
   bottom: 3%;
@@ -312,9 +330,9 @@ button.gold {
   border-radius: 50%;
 }
 .marker span {
-  width: 3em;
-  height: 3em;
-  padding: 3px;
+  width: 3.15em;
+  height: 3.15em;
+  padding: 4.5px;
   box-shadow:
     0 0 0 2px #062932,
     0 3px 13px #041610;
@@ -341,6 +359,9 @@ button.gold {
 .marker em {
   position: absolute;
   top: 115%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   white-space: nowrap;
   font: 700 0.88em "Barlow Condensed";
   color: #fff5e5;
@@ -350,6 +371,26 @@ button.gold {
   text-transform: uppercase;
   letter-spacing: 0.055em;
   box-shadow: 0 2px 6px #001d2177;
+}
+.marker em .barTrack {
+  display: inline-block;
+  width: 2.6em;
+  height: 4px;
+  background: #10353e;
+  border-radius: 99px;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: none;
+}
+.marker em .barTrack span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 99px;
+  box-shadow: none;
+  background: #7edaff;
+  transition: width 70ms linear;
 }
 .marker strong {
   color: var(--gold);
@@ -449,6 +490,8 @@ footer {
   border-radius: 3px 3px 0 0;
 }
 .card b {
+  position: relative;
+  z-index: 2;
   background: var(--paper);
   color: #12262a;
   width: 100%;
@@ -462,14 +505,30 @@ footer {
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 2;
   padding: 0.22em 0.55em;
   background: #061a20dd;
   color: #fff;
 }
+.card .veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20%;
+  height: calc(var(--left, 0) * 80%);
+  pointer-events: none;
+  z-index: 1;
+  background: transparent;
+  -webkit-backdrop-filter: grayscale(1) brightness(0.68);
+  backdrop-filter: grayscale(1) brightness(0.68);
+  border-top: 1px solid #ffffff2e;
+  transition: height 70ms linear;
+}
 .card i {
   position: absolute;
-  bottom: 15%;
-  right: 6%;
+  z-index: 4;
+  bottom: 23%;
+  right: 5%;
   background: #15252b;
   border: 1px solid #ffe6ae;
   border-radius: 50%;
@@ -477,23 +536,38 @@ footer {
   height: 1.55em;
   color: var(--gold);
   font-style: normal;
+  font-family: var(--mono);
+  line-height: 1;
+  letter-spacing: 0;
   display: grid;
   place-items: center;
   font-size: 0.83em;
 }
-.card:not(.Ready) .face {
-  opacity: 0.57;
-  filter: saturate(0.7);
+.card i svg {
+  width: 0.88em;
+  height: 0.88em;
+  display: block;
 }
 .card:not(.Ready) .status {
   width: 100%;
-  background: #237792;
+  isolation: isolate;
+  overflow: hidden;
+  background: #081d24e6;
 }
-.Returning .status {
-  background: #ba6827 !important;
+.card:not(.Ready) .status::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--left, 0) * 100%);
+  z-index: -1;
+  background: #2586a6;
+  transition: width 70ms linear;
 }
-.Resting .status {
-  background: #40756b !important;
+.Returning .status::before {
+  background: #c9742c !important;
+}
+.Resting .status::before {
+  background: #3e8a7a !important;
 }
 .card:hover:not(:disabled),
 .picked {
@@ -873,17 +947,75 @@ p {
 }
 .injury {
   position: absolute;
-  bottom: 21%;
-  left: 1%;
-  background: #a3332f;
-  color: white;
-  font: 500 0.72em var(--mono);
-  padding: 0.23em;
+  z-index: 3;
+  bottom: 22%;
+  left: 4%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  background: #4a1514e6;
+  color: #ffdad6;
+  border: 1px solid #e05a4d;
+  border-radius: 3px;
+  font: 600 0.72em var(--mono);
+  padding: 0.18em 0.34em 0.28em;
+  overflow: hidden;
+}
+.injuryBar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: #ff6b57;
+  transition: width 70ms linear;
+}
+.callMeter {
+  height: 7px;
+  width: 100%;
+  background: #163338;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 0.35em 0 0.25em;
+}
+.callMeter span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 99px;
+  transition: width 70ms linear;
+}
+.callMeter.urgent span {
+  background: #ff613b;
+}
+.callMeter.backup span {
+  background: #7edaff;
 }
 .card:not(.Ready) .status {
   padding: 0.28em 0;
-  letter-spacing: 0;
+  letter-spacing: 0.04em;
   font-size: clamp(9px, 0.8vw, 15px);
+}
+.reduced .veil,
+.reduced .status::before,
+.reduced .injuryBar,
+.reduced .callMeter span,
+.reduced .marker em .barTrack span,
+.reduced .weather::after,
+.reduced .forecast::after,
+.reduced .chainText button.linkSwitch::after {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .status::before,
+  .injuryBar,
+  .callMeter span,
+  .marker em .barTrack span,
+  .weather::after,
+  .forecast::after,
+  .chainText button.linkSwitch::after {
+    transition: none !important;
+  }
 }
 .atmosphere {
   position: absolute;
@@ -981,4 +1113,62 @@ p {
 }
 .result .ball {
   pointer-events: none;
+}
+.comms {
+  position: absolute;
+  left: 1.2%;
+  bottom: 11.5%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  max-width: min(36ch, 42vw);
+  padding: 0.55em 0.85em 0.55em 0.6em;
+  background: #061d23eb;
+  border: 1px solid #4c817c90;
+  border-left: 3px solid var(--aqua);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px #00101699;
+  color: #f3ede0;
+  pointer-events: none;
+  animation: commsIn 0.22s ease-out;
+}
+.comms .face {
+  flex: 0 0 2.45em;
+  width: 2.45em;
+  height: 2.45em;
+  border-radius: 50%;
+  border: 2px solid var(--aqua);
+}
+.comms small {
+  color: var(--gold);
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.12em;
+}
+.comms small span {
+  color: #82aba9;
+}
+.comms p {
+  margin: 0;
+  font: 600 0.96em/1.22 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.02em;
+}
+@keyframes commsIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.reduced .comms {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .comms {
+    animation: none;
+  }
 }

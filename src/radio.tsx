@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { names } from "./game";
 import { replies } from "./lines";
+import type { BanterTurn } from "./banter";
 
 const lines = [
   "Beacon online. All units standing by.",
@@ -96,6 +97,7 @@ document.addEventListener("visibilitychange", () => {
     fx?.pause();
     mix();
     clearTimeout(pending);
+    cancelBanter();
   } else if (context) activate();
 });
 function play(file: string, bus: Bus) {
@@ -163,6 +165,7 @@ export function radio(i: number) {
     return;
   if (i === 3) {
     cancelPick();
+    cancelBanter();
     effect("alert");
     priorityUntil = now + 3000;
   }
@@ -187,7 +190,10 @@ export function SettingsPanel({
       if (voice) voice.volume = Number(localStorage.voice ?? 0.72);
       if (fx) fx.volume = Number(localStorage.fx ?? 0.23);
     }
-    if (localStorage.chatter === "off") cancelPick();
+    if (localStorage.chatter === "off") {
+      cancelPick();
+      cancelBanter();
+    }
     void score();
     paint((x) => x + 1);
     refresh();
@@ -254,6 +260,7 @@ function chatter(run: () => void, delay = 0) {
   run();
 }
 export function cheer() {
+  cancelBanter();
   chatter(() => {
     lastPick = performance.now();
     speak("Squad · [cheering and applause]", "cheer");
@@ -271,6 +278,7 @@ export function backupLine(i: number) {
   }, 300);
 }
 export function injuryLine(i: number, medicOnDuty: boolean) {
+  cancelBanter();
   chatter(() => {
     effect("alert");
     speak("Beacon · " + names[i] + " injured. Medic requested.");
@@ -304,4 +312,62 @@ export function clutchLine(a: number, b: number) {
     speak(names[a] + " · You saw that opening too?");
     chatter(() => speak(names[b] + " · I knew you’d get there."), 1650);
   });
+}
+
+let banterTimers: number[] = [];
+let banterPlaying = false;
+function chirp() {
+  const fxLevel = level("fx");
+  if (!context || context.state !== "running" || !fxLevel || document.hidden)
+    return;
+  const now = context.currentTime;
+  const g = context.createGain();
+  const o = context.createOscillator();
+  o.type = "sine";
+  o.frequency.setValueAtTime(640, now);
+  o.frequency.setValueAtTime(880, now + 0.045);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.03 * fxLevel, now + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+  o.connect(g);
+  g.connect(context.destination);
+  o.start(now);
+  o.stop(now + 0.12);
+}
+export const banterActive = () => banterPlaying;
+export function cancelBanter() {
+  if (!banterTimers.length && !banterPlaying) return;
+  banterTimers.forEach((id) => clearTimeout(id));
+  banterTimers = [];
+  banterPlaying = false;
+  window.dispatchEvent(new CustomEvent("comms", { detail: null }));
+}
+export function playBanter(turns: BanterTurn[]) {
+  if (!turns.length || localStorage.chatter === "off" || document.hidden)
+    return;
+  const now = performance.now();
+  if (now < priorityUntil || now - lastPick < 2500) return;
+  cancelBanter();
+  banterPlaying = true;
+  const stepMs = 2900;
+  turns.forEach((turn, idx) => {
+    const id = window.setTimeout(() => {
+      if (localStorage.chatter === "off" || document.hidden) {
+        cancelBanter();
+        return;
+      }
+      chirp();
+      window.dispatchEvent(
+        new CustomEvent("comms", {
+          detail: { ...turn, step: idx + 1, total: turns.length },
+        }),
+      );
+    }, idx * stepMs);
+    banterTimers.push(id);
+  });
+  const endId = window.setTimeout(
+    () => cancelBanter(),
+    (turns.length - 1) * stepMs + 3100,
+  );
+  banterTimers.push(endId);
 }

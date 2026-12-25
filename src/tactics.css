@@ -18,12 +18,39 @@
   stroke: #8dffea;
   stroke-width: 3.5;
   stroke-dasharray: 12 9;
-  animation: wire 2s linear infinite;
+  animation: wireOnce 3.2s ease-out forwards;
   filter: drop-shadow(0 1px 2px #081b20);
 }
-@keyframes wire {
-  to {
+@keyframes wireOnce {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+  12%,
+  60% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
     stroke-dashoffset: -42;
+  }
+}
+.reduced .linkWire {
+  animation: wireFade 2.6s linear forwards;
+}
+@keyframes wireFade {
+  0%,
+  15%,
+  65% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .linkWire {
+    animation: wireFade 2.6s linear forwards;
   }
 }
 .opsBar,
@@ -129,12 +156,18 @@
 .commandBox strong {
   color: #154340;
 }
-.card.relay .status {
-  background: #f5ba55 !important;
-  color: #0d3034;
+.chainText button.linkSwitch {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 0.56em;
 }
-.card.relay .face {
-  opacity: 0.85;
+.card.relay .status {
+  background: #1a2826e6 !important;
+  color: #fff6de;
+  text-shadow: 0 1px 2px #000c;
+}
+.card.relay .status::before {
+  background: #f5ba55 !important;
 }
 .brief article:not(.focus) .pad {
   padding: 0.65em 0.8em;

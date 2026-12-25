@@ -38,7 +38,7 @@ Start a shift and open either end of the cyan link. On the first shift, putting 
 - **Secure both sites** to reduce new travel times by 25% and open a bonus rescue. Lost sites add a level of threat each. Rescue the shelter to remove one level. At three, stop the Switchbacks heist to clear the meter.
 - **Select a returning hero** marked Reroute to send them directly to another call. This is a solo diversion, once per trip, with five seconds of extra recovery. The route preview updates as they travel.
 - **Spend two commands** across the shift. Scan reveals a high requirement. Close buys six seconds on that call and adds three seconds to new ground routes through the district.
-- **Intercept a moving target** using its stationary pin. A is early. B requires two fewer Mobility points but keeps the team busy longer. Reopen an outbound pursuit for one redirect before sending backup.
+- **Intercept a moving target** by opening its moving marker. The route preview predicts where the team will meet the target. If the target would escape before your team arrives, try a faster team or a road closure.
 - **Inspect the command bar** for the field guide. The three chains rotate with shifts. Endless renews the chain once two minutes have passed and the next sites are free. The Roguelike finale keeps its critical-site objectives.
 
 ## Operations update
@@ -55,7 +55,7 @@ Choose **Manage team** or press a number from 1 to 8 on the map. Inside the rost
 - **Upgrade** previews each point on the gold graph. Confirm to spend points. Reset discards the pending allocation. The graph includes field modifiers while the controls show base stats.
 - **Powers** shows the effect of each icon on hover or keyboard focus. It unlocks a choice of training paths at one win. Improve the chosen path at three and six wins. Respec between shifts to switch paths. Training carries over to Endless and stays local to a Roguelike run.
 - **Info & gear** lets each hero equip one sidegrade. The harness helps only on calls marked Extraction and adds three seconds to the wearer's recovery. Injury reduces base stats first. Add gear, power and training modifiers, then apply run bonuses and weather. Team stats cap at ten. The best bond and Precision affect the success probability separately.
-- **Agency** spends Career earnings on extra kits, skill drills and weather forecasts. The two upgrade levels cost $500 and $1,000 per room. Spend drills before starting a shift. Season challenges unlock permanent cosmetics. Their equipped states stay on this device.
+- **Agency** spends Career earnings on extra kits, skill drills and weather forecasts. The three levels cost $500, $1,000 and $1,500 per department. Spend drills before starting a shift. Season challenges unlock permanent cosmetics. Their equipped states stay on this device.
 - Vixen and Argent each require two successful special rescues. Surge requires one. Missed opportunities rotate back in. Passing on an eligible interview leaves the candidate available.
 - The shift report lists time unavailable, rescues, assists, XP and replays. Every successful crew member earns a rescue. Crew after the lead also earn an assist. Protected sites take priority for MVP, then wins, then assists. The latest 150 call records are kept for an Endless run.
 
@@ -66,3 +66,25 @@ Choose **Manage team** or press a number from 1 to 8 on the map. Inside the rost
 The Beacon wordmark on the map returns to the dashboard. The dashboard and map have separate original instrumental loops. Music fades behind dialogue. Change Music, Voice, Effects, Hero dialogue, Subtitles and Mute in Settings. Audio starts after interacting with the page. Hero dialogue plays on active picks and signed roster selections. Nimbus uses a written response with a radio chirp. The production offline cache includes the audio.
 
 [Proposed gameplay and progression updates](Replayability.md)
+
+## One More Shift
+
+### Career briefing and contracts
+
+Open **Briefing** before dispatching. Accept one contract or click it again to decline. Your first deployment or starting the clock locks the choice. Clean Sweep requires zero misses. Ground Operations checks for flight during deployments and reinforcements. Community First selects the least trusted district among the three opening calls. Dynamic Duo needs three distinct pairs. Under Pressure needs five successful calls sent with at most eight seconds left. Specialist needs four solo successes. No One Left Behind requires no new injuries. At least one rescue is required for a clean, grounded or injury-free shift.
+
+The roster strip shows fatigue (F) and morale (M). Heroes gain one fatigue for working a shift, two at 60 seconds away, and recover three by taking a shift off. Fatigue above two adds seconds of rest. Successful team calls improve morale and failures reduce it. Morale ranges from −2 to +2 and reduces rest by one second per point. Disable both effects between Career shifts in Settings.
+
+Training, medical kits, scanning, ground travel, command charges, experimental equipment, hiring discounts and trust recovery each have a department under **Roster → Agency**. Buying Research unlocks new gear under **Info & gear**.
+
+### Challenges, codes and retries
+
+A new daily lineup and rule appear at midnight UTC. Resolve more calls than you miss to win. Perfect Record ends on your first miss. A win ranks ahead of an incomplete attempt. Ties use more calls saved, then less total response time, then fewer injuries. Retry any number of times. Daily scores are stored with your save.
+
+Click the code in Briefing and share it. Paste codes under **Challenges**. Rules version 3 uses separate random streams for incident selection and results. A shared code sets the seed, shift, season and challenge. It does not contain player data. District occupancy and linked outcomes still respond to your decisions. To retry with your actual team, use **Retry in practice** from the end screen. Practice is temporary, survives a reload in this tab and ends when you return to the dashboard.
+
+### Runs
+
+A Roguelike draft has three weighted cards and excludes already chosen upgrades. Field Hospital takes the eighth hero off duty, and Relay Station allows a second field diversion. Inspect your build in **Field plan**. One reroll is available across all six drafts.
+
+In Endless, the game clock stops at each three-minute checkpoint. Choose a pressure to resume with a 500-point reward. Road closures, extra recovery time, limited commands, faster calls, reduced scouting, supply shortages and reputation penalties can stack. Zero reputation ends the run.

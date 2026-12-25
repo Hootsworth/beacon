@@ -1,6 +1,6 @@
 # Beacon · The next shift
 
-**Start with two incidents that need the same hero.** Give the player enough information to make a bet, then let their choice change the next call. Keep the two-minute shift, quarter-speed selection and optional reports. [Crossed Lines is playable](../README.md#crossed-lines), including the commands, moving threats and rival crew originally scheduled for later releases. [Partners and the awards screens](../README.md#partners-and-celebrations) are also playable. One More Shift and City Under Pressure remain proposals.
+**Start with two incidents that need the same hero.** Give the player enough information to make a bet, then let their choice change the next call. Keep the two-minute shift, quarter-speed selection and optional reports. [Crossed Lines is playable](Field-Manual.md#crossed-lines), including the commands, moving threats and rival crew originally scheduled for later releases. [Partners and the awards screens](Field-Manual.md#partners-and-celebrations) are also playable. [One More Shift](Field-Manual.md#one-more-shift) is playable. City Under Pressure remains planned. The tables below include the original design targets.
 
 ## Crossed Lines · playable
 

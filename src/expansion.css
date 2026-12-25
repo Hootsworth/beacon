@@ -408,6 +408,8 @@
 }
 .forecast {
   top: 1%;
+  overflow: hidden;
+  padding-bottom: 0.58em;
 }
 .ambient,
 .lighting {

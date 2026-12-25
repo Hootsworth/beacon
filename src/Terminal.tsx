@@ -4,6 +4,8 @@ import {
   RadioTower,
   Settings,
   Users,
+  Trophy,
+  CalendarDays,
   LogOut,
   Cloud,
   UserRound,
@@ -301,18 +303,38 @@ export function Dashboard({
           })}
         </div>
         <nav>
-          {[Users, BookOpen, Settings, Cloud].map((Icon, k) => (
-            <button
-              key={k}
-              onClick={() =>
-                panel(["Roster", "Call log", "System", "Saves"][k])
-              }
-            >
-              <Icon />
-              {["Hero roster", "Call log", "Settings", "Saves"][k]}
-              <ChevronRight />
-            </button>
-          ))}
+          {[Users, BookOpen, CalendarDays, Trophy, Settings, Cloud].map(
+            (Icon, k) => (
+              <button
+                key={k}
+                onClick={() =>
+                  panel(
+                    [
+                      "Roster",
+                      "Call log",
+                      "Challenges",
+                      "Records",
+                      "System",
+                      "Saves",
+                    ][k],
+                  )
+                }
+              >
+                <Icon />
+                {
+                  [
+                    "Hero roster",
+                    "Call log",
+                    "Challenges",
+                    "Records",
+                    "Settings",
+                    "Saves",
+                  ][k]
+                }
+                <ChevronRight />
+              </button>
+            ),
+          )}
         </nav>
       </div>
     </section>

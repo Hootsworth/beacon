@@ -1,7 +1,26 @@
 import CloudPanel from "./CloudPanel";
+import {
+  ShiftBrief,
+  Challenges,
+  Records,
+  Draft,
+  ContractStatus,
+} from "./Shift";
+import { begin, retry } from "./game";
+import { logShift } from "./records";
+import { has, capacity, blind, code } from "./season";
 import { slot, syncVault } from "./vault";
 import { Crew, Victory, Honors, PairButton } from "./Awards";
-import { cheer, backupLine, injuryLine, clutchLine } from "./radio";
+import {
+  cheer,
+  backupLine,
+  injuryLine,
+  clutchLine,
+  playBanter,
+  cancelBanter,
+  banterActive,
+} from "./radio";
+import { pickBanter, type BanterTurn } from "./banter";
 import { LinkMap, Plan, Commands, Guide } from "./Tactics";
 import { movingPoint } from "./crossed";
 import { available, deployment, brief } from "./game";
@@ -20,7 +39,6 @@ import { trajectory } from "./ball";
 import {
   upgrade,
   treat,
-  readyIn,
   conditions,
   effects,
   chemistry,
@@ -428,6 +446,14 @@ function App({ save: s }: { save: Save }) {
     !operator || sessionStorage.getItem("view") !== "map",
   );
   function dashboard() {
+    cancelBanter();
+    if (g.seasonal.practice) {
+      acc.current = 0;
+      dirty.current = false;
+      sessionStorage.removeItem("practice");
+      setGame(s.run ?? s.career);
+      fast(1);
+    }
     close();
     pause(true);
     setHome(true);
@@ -450,7 +476,13 @@ function App({ save: s }: { save: Save }) {
     [drag, setDrag] = useState(-1),
     [drop, setDrop] = useState(-1);
   const [hover, preview] = useState(-1);
-  const [g, setGame] = useState(s.run ?? s.career),
+  const [g, setGame] = useState<Game>(() => {
+      if (sessionStorage.practice)
+        try {
+          return upgrade(JSON.parse(sessionStorage.practice));
+        } catch {}
+      return s.run ?? s.career;
+    }),
     [page, setPage] = useState(""),
     [id, setId] = useState(0),
     [chosen, choose] = useState<number[]>([]),
@@ -467,7 +499,21 @@ function App({ save: s }: { save: Save }) {
   const live = g.state === "Live",
     call = g.calls.find((c) => c.id === id && c.phase !== "Returning"),
     end = ["Won", "Lost", "Break"].includes(g.state),
-    modal = page || call || report || (!home && end);
+    pressure = !home && !!g.seasonal.choice.length,
+    modal = pressure || page || call || report || (!home && end);
+  function practice(v?: Game) {
+    if (!v) return;
+    if (dirty.current) commit();
+    close();
+    fast(1);
+    pause(false);
+    acc.current = 0;
+    setHome(false);
+    sessionStorage.view = "map";
+    sessionStorage.practice = JSON.stringify(v);
+    setGame(v);
+    setPage("Briefing");
+  }
   useEffect(
     () =>
       soundtrack(
@@ -480,6 +526,14 @@ function App({ save: s }: { save: Save }) {
     working = useRef(false),
     dirty = useRef(false);
   function commit(change = true) {
+    if (g.seasonal.practice && sessionStorage.practice) {
+      sessionStorage.practice = JSON.stringify(g);
+      dirty.current = false;
+      if (!g.seasonal.finished || !g.seasonal.date) {
+        paint();
+        return;
+      }
+    }
     if (change) {
       s.revision = crypto.randomUUID();
       s.time = Date.now();
@@ -511,20 +565,25 @@ function App({ save: s }: { save: Save }) {
   }
   function quick(c: Call, i: number) {
     if (i < 0 || modal) return;
-    if (g.state === "Ready") g.state = "Live";
+    if (g.state === "Ready") begin(g);
     const sent = c.phase === "Open" ? send(g, c.id, [i]) : reinforce(g, c, i);
     if (sent) {
       if (c.support === i) backupLine(i);
       else radio(2);
       pause(false);
       commit();
-    } else notify("This hero cannot join that call");
+    } else
+      notify(
+        c.chase
+          ? "Cannot intercept · try a faster team"
+          : "This hero cannot join that call",
+      );
   }
   function open(c: Call) {
     preview(-1);
     if (c.phase === "Returning") return;
     if (g.state === "Ready") {
-      g.state = "Live";
+      begin(g);
       commit();
     }
     pause(false);
@@ -572,7 +631,7 @@ function App({ save: s }: { save: Save }) {
   function play() {
     if (call) return;
     if (g.state === "Ready") {
-      g.state = "Live";
+      begin(g);
       radio(0);
       commit();
       pause(false);
@@ -582,6 +641,9 @@ function App({ save: s }: { save: Save }) {
     show(undefined);
   }
   function change(m: Mode) {
+    acc.current = 0;
+    cancelBanter();
+    nextBanterAt.current = 0;
     if (m === "Career") {
       s.run = null;
       setGame(s.career);
@@ -595,15 +657,34 @@ function App({ save: s }: { save: Save }) {
     commit();
   }
   const last = useRef(0),
-    acc = useRef(0);
+    acc = useRef(0),
+    nextBanterAt = useRef(0),
+    seenBanter = useRef(new Set<string>());
   const action = useRef(() => {});
   action.current = () => {
     const now = performance.now(),
       delta = Math.min(200, now - last.current);
     last.current = now;
-    if (home || !live || paused || page || (!call && report) || document.hidden)
+    if (
+      pressure ||
+      home ||
+      !live ||
+      paused ||
+      page ||
+      (!call && report) ||
+      document.hidden
+    )
       return;
-    acc.current += delta * (call ? 0.25 : speed);
+    if (!report && !end && g.line.length >= 2) {
+      if (!nextBanterAt.current)
+        nextBanterAt.current = now + 10000 + Math.random() * 5000;
+      else if (now >= nextBanterAt.current && !banterActive()) {
+        const picked = pickBanter(g, seenBanter.current);
+        if (picked) playBanter(picked.turns);
+        nextBanterAt.current = now + 22000 + Math.random() * 10000;
+      }
+    }
+    acc.current += delta * (call ? (has(g, 11) ? 0.1 : 0.25) : speed);
     if (acc.current < 50) {
       if (
         g.calls.some(
@@ -621,7 +702,11 @@ function App({ save: s }: { save: Save }) {
     const prev = g.results.length,
       serial = g.serial,
       phases = g.calls.map((c) => c.phase).join();
-    while (acc.current >= 50 && g.state === "Live") {
+    while (
+      acc.current >= 50 &&
+      g.state === "Live" &&
+      !g.seasonal.choice.length
+    ) {
       tick(g);
       acc.current -= 50;
       dirty.current = true;
@@ -630,8 +715,23 @@ function App({ save: s }: { save: Save }) {
       choose(chosen.filter((i) => available(g, call, i)));
       notify("Hero reached HQ · choose another hero");
     }
+    if (g.state !== "Live") {
+      acc.current = 0;
+      logShift(s.career, g);
+    }
+    if (g.seasonal.choice.length) {
+      acc.current = 0;
+      close();
+      commit();
+      return;
+    }
     const latest = g.log[0];
-    if (g.state !== "Live" && g.state !== "Lost" && g.completed > 0) {
+    if (
+      g.state !== "Live" &&
+      g.state !== "Lost" &&
+      g.completed > 0 &&
+      (!g.seasonal.date || g.completed > g.missed)
+    ) {
       effect("win");
       cheer();
     } else if (
@@ -644,7 +744,8 @@ function App({ save: s }: { save: Save }) {
       clutchLine(latest.crew[0], latest.crew[1]);
     else if (serial !== g.serial) radio(1);
     else if (prev !== g.results.length && g.log[0]?.ok) radio(4);
-    if (g.mode === "Endless") s.best = Math.max(s.best, g.score);
+    if (g.mode === "Endless" && !g.seasonal.practice)
+      s.best = Math.max(s.best, g.score);
     if (
       call &&
       (!g.calls.some((c) => c.id === id) ||
@@ -663,6 +764,7 @@ function App({ save: s }: { save: Save }) {
   };
   async function push() {
     if (
+      g.seasonal.practice ||
       working.current ||
       page === "Conflict" ||
       (!cloud && !localStorage.getItem(slot)) ||
@@ -768,6 +870,7 @@ function App({ save: s }: { save: Save }) {
   }, []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (pressure) return;
       if (
         (e.target instanceof HTMLInputElement && e.key !== "Escape") ||
         e.repeat ||
@@ -794,7 +897,8 @@ function App({ save: s }: { save: Save }) {
         e.preventDefault();
         dispatch();
       }
-      if (/^[1-8]$/.test(e.key)) select(g.line[+e.key - 1]);
+      if (/^[1-8]$/.test(e.key) && Number(e.key) <= capacity(g))
+        select(g.line[+e.key - 1]);
       if (e.code === "Space" && !call) {
         e.preventDefault();
         play();
@@ -804,6 +908,9 @@ function App({ save: s }: { save: Save }) {
     return () => window.removeEventListener("keydown", key);
   });
   const [caption, setCaption] = useState("");
+  const [comms, setComms] = useState<
+    (BanterTurn & { step: number; total: number }) | null
+  >(null);
   useEffect(() => {
     let t = 0;
     const fn = (e: Event) => {
@@ -811,19 +918,33 @@ function App({ save: s }: { save: Save }) {
       clearTimeout(t);
       t = window.setTimeout(() => setCaption(""), 2900);
     };
+    const onComms = (e: Event) => {
+      setComms((e as CustomEvent).detail);
+    };
     window.addEventListener("caption", fn);
+    window.addEventListener("comms", onComms);
     return () => {
       clearTimeout(t);
+      cancelBanter();
       window.removeEventListener("caption", fn);
+      window.removeEventListener("comms", onComms);
     };
   }, []);
+  useEffect(() => {
+    if (end || home) {
+      cancelBanter();
+      nextBanterAt.current = 0;
+    }
+  }, [end, home]);
   const light =
-    localStorage.lock === "yes"
-      ? Number(localStorage.light)
-      : Math.min(
-          1,
-          (g.mode === "Endless" ? g.clock % 120 : g.clock) / length(g),
-        );
+    g.seasonal.challenge === 0
+      ? 1
+      : localStorage.lock === "yes"
+        ? Number(localStorage.light)
+        : Math.min(
+            1,
+            (g.mode === "Endless" ? g.clock % 120 : g.clock) / length(g),
+          );
   const warn = 40 - (g.clock % 40);
   const cosmetic = (i: number) =>
     s.career.agency.earned.includes(i) && localStorage["reward" + i] === "on";
@@ -869,7 +990,13 @@ function App({ save: s }: { save: Save }) {
   if (!operator && page !== "Conflict") return <Login enter={enter} />;
   return (
     <main
-      className={(cosmetic(0) ? "framed " : "") + (cosmetic(1) ? "indigo" : "")}
+      className={
+        "skin" +
+        s.career.records.style +
+        " " +
+        (cosmetic(0) ? "framed " : "") +
+        (cosmetic(1) ? "indigo" : "")
+      }
     >
       {caption &&
         (localStorage.captions === "yes" ||
@@ -890,6 +1017,7 @@ function App({ save: s }: { save: Save }) {
           panel={panel}
           launch={launch}
           logout={() => {
+            cancelBanter();
             sessionStorage.removeItem("operator");
             setOperator("");
           }}
@@ -906,8 +1034,18 @@ function App({ save: s }: { save: Save }) {
               <Logo />
               {cosmetic(2) && <span>★</span>}
             </button>
-            <button className="mode" onClick={() => panel("Modes")}>
-              {g.mode} <ChevronRight size={16} />
+            <button
+              className="mode"
+              onClick={() =>
+                g.seasonal.practice ? dashboard() : panel("Modes")
+              }
+            >
+              {g.seasonal.practice
+                ? g.seasonal.date
+                  ? "Daily"
+                  : "Practice"
+                : g.mode}{" "}
+              <ChevronRight size={16} />
             </button>
             <div className="shift">
               <small>
@@ -949,6 +1087,9 @@ function App({ save: s }: { save: Save }) {
             >
               <Settings />
             </button>
+            <button className="briefButton" onClick={() => panel("Briefing")}>
+              {g.state === "Ready" ? "Briefing" : "Field plan"}
+            </button>
             <button className="gold go" disabled={!!call} onClick={play}>
               {live && !paused ? <Pause /> : <Play fill="currentColor" />}
               {live ? (paused ? "Resume" : "Pause") : "Start shift"}
@@ -958,8 +1099,18 @@ function App({ save: s }: { save: Save }) {
             <City g={g} light={light} />
             <LinkMap g={g} inspect={() => panel("Crossed Lines")} />
             {warn <= 10 * g.agency.rooms[2] && (
-              <div className="forecast">
-                {conditions[(g.weather + 1) % 4]} in {Math.ceil(warn)}s
+              <div
+                className="forecast"
+                style={
+                  {
+                    "--p": Math.max(
+                      0,
+                      Math.min(1, warn / (10 * g.agency.rooms[2] || 1)),
+                    ),
+                  } as React.CSSProperties
+                }
+              >
+                Next · {conditions[(g.weather + 1) % 4]}
               </div>
             )}
             <div className="scan" />
@@ -970,10 +1121,13 @@ function App({ save: s }: { save: Save }) {
             <button
               className="weather"
               title={effects[g.weather]}
+              style={
+                { "--p": (40 - (g.clock % 40)) / 40 } as React.CSSProperties
+              }
               onClick={() => panel("Districts")}
             >
               <Wind size={16} />
-              {conditions[g.weather]} · {Math.ceil(40 - (g.clock % 40))}s
+              {conditions[g.weather]}
             </button>
             {g.results.map((r) =>
               r.site === undefined ? null : (
@@ -1031,6 +1185,11 @@ function App({ save: s }: { save: Save }) {
                   ? movingPoint(c.chase, liveClock)
                   : (c.chase.spot ?? movingPoint(c.chase, g.clock))
                 : sites[c.site];
+              const liveLeft = Math.max(
+                0,
+                c.left - (live && !paused ? acc.current / 1000 : 0),
+              );
+              const ratio = Math.min(1, liveLeft / (c.total || 1));
               return (
                 <React.Fragment key={c.id}>
                   {c.phase !== "Returning" && (
@@ -1073,8 +1232,8 @@ function App({ save: s }: { save: Save }) {
                         style={{
                           background:
                             "conic-gradient(currentColor " +
-                            (c.left / c.total) * 360 +
-                            "deg, #092833 0deg)",
+                            ratio * 360 +
+                            "deg, #07222a 0deg)",
                         }}
                       >
                         <i>
@@ -1084,7 +1243,7 @@ function App({ save: s }: { save: Save }) {
                       <em>
                         {c.linked && <Link2 size={13} />}
                         {c.crossing
-                          ? "Backup " + time(c.crossing)
+                          ? "Backup"
                           : c.complication
                             ? "⚠ Escalated"
                             : c.critical ||
@@ -1097,8 +1256,21 @@ function App({ save: s }: { save: Save }) {
                                 ? "Decision"
                                 : c.recruit >= 0
                                   ? "Recruit"
-                                  : brief(c)[0])}{" "}
-                        <strong>{time(c.left)}</strong>
+                                  : brief(c)[0])}
+                        {!!c.crossing && (
+                          <span className="barTrack">
+                            <span
+                              style={{
+                                width:
+                                  Math.min(
+                                    100,
+                                    (c.crossing / (c.supportDuration || 1)) *
+                                      100,
+                                  ) + "%",
+                              }}
+                            />
+                          </span>
+                        )}
                       </em>
                     </button>
                   )}
@@ -1152,6 +1324,22 @@ function App({ save: s }: { save: Save }) {
                 </button>
               ))}
             </div>
+            {comms && localStorage.chatter !== "off" && (
+              <div
+                className="comms"
+                role="status"
+                aria-live="polite"
+                key={comms.speaker + "-" + comms.step}
+              >
+                <Face id={comms.speaker} />
+                <div>
+                  <small>
+                    {names[comms.speaker]} <span>· COMMS</span>
+                  </small>
+                  <p>{comms.text}</p>
+                </div>
+              </div>
+            )}
             <div className="feed">
               <Signal size={17} />
               {g.calls.filter((c) => c.phase === "Open").length} OPEN CALLS{" "}
@@ -1185,38 +1373,79 @@ function App({ save: s }: { save: Save }) {
             <div className="rosterhead">
               <span>
                 <Users size={15} /> ACTIVE ROSTER &nbsp; / &nbsp;{" "}
-                {g.line.filter((i) => !busy(g, i) && !g.heroes[i].rest).length}{" "}
+                {
+                  g.line
+                    .slice(0, capacity(g))
+                    .filter((i) => !busy(g, i) && !g.heroes[i].rest).length
+                }{" "}
                 READY
               </span>
               <span>
-                {assignment
-                  ? "1–8 SELECT   •   ENTER DISPATCH   •   ESC CLOSE"
-                  : g.mode === "Career"
-                    ? mods[mod(g)]
-                    : g.mode === "Roguelike"
-                      ? g.boost.map((j) => " +1 " + skills[j]).join(" ") ||
-                        "Fresh squad"
-                      : "BEST ENDLESS  " + s.best}
+                {assignment ? (
+                  "1–8 SELECT   •   ENTER DISPATCH   •   ESC CLOSE"
+                ) : g.seasonal.signed >= 0 ? (
+                  <ContractStatus g={g} />
+                ) : g.seasonal.practice ? (
+                  "Practice · no Career rewards"
+                ) : g.mode === "Career" ? (
+                  mods[mod(g)]
+                ) : g.mode === "Roguelike" ? (
+                  g.seasonal.perks.length ? (
+                    g.seasonal.perks.length + " upgrades · Field plan"
+                  ) : (
+                    g.boost.map((j) => " +1 " + skills[j]).join(" ") ||
+                    "Fresh squad"
+                  )
+                ) : (
+                  "BEST " +
+                  s.best +
+                  " · PRESSURE IN " +
+                  Math.ceil(g.seasonal.checkpoint - g.clock) +
+                  "s"
+                )}
               </span>
               <button onClick={() => panel("Roster")}>
                 Manage team <ArrowUpRight size={15} />
               </button>
             </div>
             <div className="cards">
-              {g.line.map((i, k) => {
+              {g.line.slice(0, capacity(g)).map((i, k) => {
                 const a = g.heroes[i],
                   job = busy(g, i),
-                  relay = job?.phase === "Returning" && job.relay !== i,
+                  relay =
+                    job?.phase === "Returning" &&
+                    (job.relay !== i || (has(g, 4) && (job.hops ?? 1) < 2)),
                   state = job
                     ? job.phase === "Returning"
                       ? "Returning"
                       : "Busy"
                     : a.rest
                       ? "Resting"
-                      : "Ready";
+                      : "Ready",
+                  leftFrac =
+                    state === "Resting"
+                      ? Math.min(1, a.rest / (a.restTotal || 10))
+                      : job
+                        ? Math.min(1, Math.max(0, job.left) / (job.total || 1))
+                        : 0,
+                  stateLabel =
+                    job?.phase === "Decision"
+                      ? "Action"
+                      : relay
+                        ? "Reroute"
+                        : state === "Busy"
+                          ? job?.phase === "Outbound"
+                            ? "En route"
+                            : "On scene"
+                          : state;
                 return (
                   <button
                     key={i}
+                    style={
+                      state !== "Ready"
+                        ? ({ "--left": leftFrac } as React.CSSProperties)
+                        : undefined
+                    }
                     className={
                       "card " +
                       state +
@@ -1246,28 +1475,37 @@ function App({ save: s }: { save: Save }) {
                           gear[a.gear ?? 0] +
                           " • " +
                           stats(g, [i], call).join(" / ")
-                        : " • Ready in about " + time(readyIn(g, i)))
+                        : " • " +
+                          (relay ? "Returning (reroutable)" : stateLabel))
                     }
                     disabled={!!assignment && !available(g, call!, i)}
                   >
                     <Face id={i} />
+                    {state !== "Ready" && <span className="veil" aria-hidden />}
                     <span className="status">
-                      {state !== "Ready"
-                        ? (job?.phase === "Decision"
-                            ? "Action"
-                            : relay
-                              ? "Reroute"
-                              : state) +
-                          " " +
-                          (job && job.phase !== "Returning" ? "~" : "") +
-                          Math.ceil(relay ? job.left : readyIn(g, i)) +
-                          "s"
-                        : num(k + 1)}
+                      {state !== "Ready" ? stateLabel : num(k + 1)}
                     </span>
                     {!!a.injury && (
-                      <span className="injury">✚ {Math.ceil(a.injury)}s</span>
+                      <span className="injury" title="Injured">
+                        ✚
+                        <span
+                          className="injuryBar"
+                          style={{
+                            width: Math.min(100, (a.injury / 55) * 100) + "%",
+                          }}
+                        />
+                      </span>
                     )}
-                    <i>{a.points ? "+" : a.level}</i>
+                    <i>
+                      {a.points ? (
+                        <Plus
+                          strokeWidth={3}
+                          aria-label="Skill point available"
+                        />
+                      ) : (
+                        a.level
+                      )}
+                    </i>
                     <b>{names[i]}</b>
                   </button>
                 );
@@ -1283,7 +1521,12 @@ function App({ save: s }: { save: Save }) {
             if (e.target === e.currentTarget && (page || call)) close();
           }}
         >
-          {assignment ? (
+          {pressure ? (
+            <div role="dialog" className="dialog">
+              <h2>City under pressure</h2>
+              <Draft g={g} commit={commit} />
+            </div>
+          ) : assignment ? (
             <div className="brief">
               <article>
                 <h4>
@@ -1320,13 +1563,31 @@ function App({ save: s }: { save: Save }) {
                     </div>
                   )}
                   {supporting && (
-                    <p>
-                      {call.phase} ·{" "}
-                      {call.team.map((i) => names[i]).join(" + ")}
-                      {call.crossing
-                        ? " · Backup in " + time(call.crossing)
-                        : ""}
-                    </p>
+                    <>
+                      <p>
+                        {call.phase} ·{" "}
+                        {call.team.map((i) => names[i]).join(" + ")}
+                        {call.crossing ? " · Backup en route" : ""}
+                      </p>
+                      {!!call.crossing && (
+                        <div
+                          className="callMeter backup"
+                          aria-label="Backup arrival progress"
+                        >
+                          <span
+                            style={{
+                              width:
+                                Math.min(
+                                  100,
+                                  (call.crossing /
+                                    (call.supportDuration || 1)) *
+                                    100,
+                                ) + "%",
+                            }}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                   <p>{brief(call)[1]}</p>
                   <Plan
@@ -1357,7 +1618,7 @@ function App({ save: s }: { save: Save }) {
                   a={stats(g, selected, call)}
                   ghost={potential ? stats(g, potential, call) : undefined}
                   b={
-                    call.mapped || scout(g, selected)
+                    call.mapped || (!blind(g) && scout(g, selected))
                       ? target(g, call)
                       : undefined
                   }
@@ -1372,6 +1633,7 @@ function App({ save: s }: { save: Save }) {
                         key={j}
                         onClick={() => {
                           decide(g, call, j);
+                          if (g.state === "Lost") logShift(s.career, g);
                           close();
                           commit();
                         }}
@@ -1463,8 +1725,26 @@ function App({ save: s }: { save: Save }) {
                     </div>
                   )}
                   <hr />
-                  <b>{time(call.left)} left</b>
-                  <small>¼ SPEED</small>
+                  <div
+                    className={
+                      "callMeter" +
+                      (call.left < 9 || call.left / (call.total || 1) < 0.25
+                        ? " urgent"
+                        : "")
+                    }
+                    aria-label="Time remaining"
+                  >
+                    <span
+                      style={{
+                        width:
+                          Math.min(
+                            100,
+                            (Math.max(0, call.left) / (call.total || 1)) * 100,
+                          ) + "%",
+                      }}
+                    />
+                  </div>
+                  <small>{has(g, 11) ? "10%" : "¼"} SPEED</small>
                   {!call.move && synergy(g, potential ?? selected) > 0 && (
                     <p>
                       Chemistry · +{synergy(g, potential ?? selected)}% odds
@@ -1473,7 +1753,7 @@ function App({ save: s }: { save: Save }) {
                   {supporting && canSupport(call) && (
                     <small>Select one available hero for backup</small>
                   )}
-                  {(call.mapped || scout(g, selected)) && (
+                  {(call.mapped || (!blind(g) && scout(g, selected))) && (
                     <p>Cyan outline · Scouted targets</p>
                   )}
                 </div>
@@ -1496,6 +1776,21 @@ function App({ save: s }: { save: Save }) {
                 </button>
               )}
               {page && <h2>{page === "System" ? "Settings" : page}</h2>}
+              {page === "Briefing" && (
+                <ShiftBrief
+                  g={g}
+                  commit={commit}
+                  roster={() => panel("Roster")}
+                  start={() => {
+                    close();
+                    if (!live) play();
+                  }}
+                />
+              )}
+              {page === "Challenges" && (
+                <Challenges g={s.career} play={practice} />
+              )}
+              {page === "Records" && <Records g={s.career} commit={commit} />}
               {page === "Crossed Lines" && <Guide g={g} />}
               {page === "Districts" && (
                 <>
@@ -1562,6 +1857,20 @@ function App({ save: s }: { save: Save }) {
               )}
               {page === "System" && (
                 <>
+                  {g.mode === "Career" && !g.seasonal.practice && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={g.seasonal.morale}
+                        disabled={live}
+                        onChange={() => {
+                          g.seasonal.morale = !g.seasonal.morale;
+                          commit();
+                        }}
+                      />{" "}
+                      Career fatigue and morale · change between shifts
+                    </label>
+                  )}
                   <SettingsPanel light={light} refresh={paint} />
                   <p>
                     Select a call, read its clues and match the team’s gold
@@ -1735,27 +2044,34 @@ function App({ save: s }: { save: Save }) {
               {!page && !report && end && (
                 <>
                   <Honors g={g} />
+                  {g.seasonal.awards?.map((name) => (
+                    <p className="earned" key={name}>
+                      ★ Commendation unlocked · {name}
+                    </p>
+                  ))}
+                  <ContractStatus g={g} />
+                  {g.seasonal.date && (
+                    <p>
+                      {g.state !== "Lost" && g.completed > g.missed
+                        ? "Daily cleared"
+                        : "Daily incomplete"}{" "}
+                      · {g.seasonal.date}
+                    </p>
+                  )}
+                  {g.seasonal.opening && (
+                    <>
+                      <button onClick={() => practice(retry(g))}>
+                        Retry in practice
+                      </button>
+                      {g.mode === "Career" && <code>{code(g)}</code>}
+                    </>
+                  )}
                   <button onClick={() => panel("Call log")}>
                     Reports · {g.results.length} unread
                   </button>
-                  {g.state === "Break" ? (
+                  {g.seasonal.practice ? null : g.state === "Break" ? (
                     g.mode === "Roguelike" ? (
-                      <>
-                        <p>Choose one squad upgrade for the rest of this run</p>
-                        <div className="row">
-                          {g.choices.map((j) => (
-                            <button
-                              key={j}
-                              onClick={() => {
-                                advance(g, j);
-                                commit();
-                              }}
-                            >
-                              +1 {skills[j]}
-                            </button>
-                          ))}
-                        </div>
-                      </>
+                      <Draft g={g} commit={commit} />
                     ) : (
                       <button
                         className="gold"
@@ -1778,7 +2094,9 @@ function App({ save: s }: { save: Save }) {
                   )}
                   <button onClick={dashboard}>Dashboard</button>
                   <button onClick={() => panel("Roster")}>Roster</button>
-                  <button onClick={() => panel("Modes")}>Modes</button>
+                  {!g.seasonal.practice && (
+                    <button onClick={() => panel("Modes")}>Modes</button>
+                  )}
                   <Summary g={g} view={view} />
                 </>
               )}

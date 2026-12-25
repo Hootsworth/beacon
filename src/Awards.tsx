@@ -66,7 +66,10 @@ export function Victory({ r }: { r: Report }) {
 }
 export function Honors({ g }: { g: Game }) {
   const ids = leaders(g).filter((i) => g.line.includes(i)),
-    won = g.state !== "Lost" && g.completed > 0;
+    won =
+      g.state !== "Lost" &&
+      g.completed > 0 &&
+      (!g.seasonal.date || g.completed > g.missed);
   const total = g.completed + g.missed;
   const stars = won
     ? g.missed === 0

@@ -1,3 +1,19 @@
+import { records } from "./records";
+import {
+  season,
+  charges,
+  stacks,
+  blockRoads,
+  checkpoint,
+  nextRound,
+  finish,
+  has,
+  track,
+  capacity,
+  decode,
+  dailySeed,
+  mix,
+} from "./season";
 import {
   partner,
   bondKey,
@@ -225,6 +241,7 @@ export type Hero = {
   gear?: number;
   wins: number;
   rest: number;
+  restTotal?: number;
   injury?: number;
   feats?: number[];
   pace?: number;
@@ -239,6 +256,9 @@ export type Call = {
   closed?: boolean;
   relay?: number;
   chase?: Chase;
+  sentAt?: number;
+  urgent?: boolean;
+  hops?: number;
   margin?: number;
   move?: Move;
   mapped?: boolean;
@@ -297,6 +317,8 @@ export function fresh(mode: Mode = "Career", seed = Date.now() >>> 0) {
   return {
     mode,
     seed,
+    records: records(),
+    seasonal: season(seed),
     ops: operations(),
     agency: agency(),
     heroes: heroes(),
@@ -353,7 +375,10 @@ export function start(mode: Mode, career?: Game, seed?: number) {
     g.heroes = structuredClone(career.heroes);
     g.bonds = { ...career.bonds };
     g.trust = career.trust.slice();
-    g.heroes.forEach((h) => (h.rest = 0));
+    g.heroes.forEach((h) => {
+      h.rest = 0;
+      h.restTotal = 0;
+    });
     g.owned = career.owned.slice();
     g.line = career.line.slice();
   }
@@ -372,10 +397,11 @@ export const vital = ["Hospital", "Transit hub", "Water supply"];
 export function setup(g: Game) {
   g.spentPairs = [];
   g.ops = operations(g.ops.threat);
+  nextRound(g);
   g.clock = 0;
   g.agency.shift = shift();
   g.agency.drills = g.agency.rooms[1];
-  g.kits = 2 + g.agency.rooms[0];
+  g.kits = 2 + g.agency.rooms[0] + Number(has(g, 1));
   g.weather = (g.day + g.season - 2) % 4;
   g.completed = g.missed = g.saved = 0;
   g.next = 11;
@@ -383,7 +409,10 @@ export function setup(g: Game) {
   g.calls = [];
   g.results = [];
   g.tip = "";
-  g.heroes.forEach((h) => (h.rest = 0));
+  g.heroes.forEach((h) => {
+    h.rest = 0;
+    h.restTotal = 0;
+  });
   if (finale(g)) [4, 3, 9].forEach((s, i) => spawn(g, s, 12 + i, vital[i]));
   else {
     const kind = (g.day + g.season - 2) % chains.length;
@@ -406,6 +435,12 @@ export function setup(g: Game) {
       ];
     spawn(g, pair.sites[1], pair.types[1]);
     linkPair(g, kind, g.calls[0], g.calls[2]);
+    g.seasonal.district = [...g.calls].sort(
+      (a, b) => g.trust[a.site] - g.trust[b.site],
+    )[0].site;
+    g.seasonal.communityCall = g.calls.find(
+      (c) => c.site === g.seasonal.district,
+    )!.id;
   }
 }
 export function spawn(
@@ -431,7 +466,8 @@ export function spawn(
       ? 24
       : 36 + g.calls.length * 8
     : Math.max(16, 33 + (g.calls.length % 3) * 5 - g.day * 0.6);
-  const deadline = left + (critical ? 0 : trustSeconds(g, site));
+  const deadline =
+    left + (has(g, 2) ? 5 : 0) + (critical ? 0 : trustSeconds(g, site));
   g.calls.push({
     site,
     type,
@@ -526,6 +562,22 @@ export function coverage(a: number[], b: number[]) {
   return sum / area;
 }
 export function upgrade(g: Game) {
+  g.records ??= records();
+  if (!g.seasonal) {
+    g.seasonal = season(g.seed);
+    const priority = [...g.calls].sort(
+      (a, b) => (g.trust?.[a.site] ?? 50) - (g.trust?.[b.site] ?? 50),
+    )[0];
+    if (priority) {
+      g.seasonal.communityCall = priority.id;
+      g.seasonal.district = priority.site;
+    }
+    g.seasonal.finished = ["Break", "Lost", "Won"].includes(g.state);
+    g.seasonal.startScore = Math.max(0, g.score - g.completed * 200);
+    if (g.mode === "Endless")
+      g.seasonal.checkpoint = 180 * (1 + Math.floor(g.clock / 180));
+  }
+
   if (!g.ops) {
     g.ops = operations();
     for (const c of g.calls)
@@ -543,10 +595,26 @@ export function upgrade(g: Game) {
   g.spentPairs ??= [];
   g.ops.outcomes ??= [];
   for (const c of g.calls)
-    if (c.chase)
-      c.chase.end ??=
-        (c.chase as { windows?: number[] }).windows?.[1] ?? g.clock + c.left;
+    if (c.chase) {
+      const legacy = c.chase as typeof c.chase & {
+        windows?: number[];
+        pick?: number;
+      };
+      if (legacy.end === undefined && legacy.windows) {
+        if (c.phase === "Open") {
+          legacy.end = legacy.windows[1];
+          legacy.resume = undefined;
+        } else {
+          legacy.end = legacy.windows[1];
+          legacy.spot = legacy.path[(legacy.pick ?? 0) + 1];
+          legacy.meet = g.clock + c.left;
+          legacy.spotFrac = legacy.pick ? 1 : 0.5;
+        }
+      }
+      c.chase.end ??= g.clock + c.left;
+    }
   g.agency ??= agency();
+  while (g.agency.rooms.length < 8) g.agency.rooms.push(0);
   g.heroes.forEach((h) => {
     h.tier ??= h.train ? 1 : 0;
     h.gear ??= 0;
@@ -585,17 +653,24 @@ export function treat(g: Game, i: number) {
   g.kits--;
   h.injury = 0;
   h.rest = 0;
+  h.restTotal = 0;
   return true;
 }
 export const restTime = (g: Game, c: Call, i: number) =>
   Math.max(
     1,
-    (c.team.some((i) => traits[i] === 5 && g.heroes[i].wins) ? 5 : 10) +
+    ((c.team.some((i) => traits[i] === 5 && g.heroes[i].wins) ? 5 : 10) +
       (g.weather === 3 ? 4 : 0) +
       (g.heroes[i].gear === 1 ? 3 : 0) +
       (c.relay === i ? 5 : 0) +
       (g.heroes[i].pace === 1 ? 3 : g.heroes[i].pace === 2 ? -3 : 0) -
-      (c.move === "relay" ? 5 : 0),
+      (c.move === "relay" ? 5 : 0) +
+      stacks(g, 2) * 3 -
+      (has(g, 3) ? 2 : 0) +
+      (g.mode === "Career" && g.seasonal.morale
+        ? Math.max(0, g.seasonal.fatigue[i] - 2) - g.seasonal.spirit[i]
+        : 0)) *
+      (has(g, 5) ? 0.5 : 1),
   );
 export function readyIn(g: Game, i: number) {
   const c = busy(g, i);
@@ -622,7 +697,7 @@ export function reinforce(g: Game, c: Call, i: number) {
     g.state !== "Live" ||
     !g.calls.includes(c) ||
     !canSupport(c) ||
-    !g.line.includes(i) ||
+    !g.line.slice(0, capacity(g)).includes(i) ||
     busy(g, i) ||
     g.heroes[i].rest
   )
@@ -630,6 +705,8 @@ export function reinforce(g: Game, c: Call, i: number) {
   c.team.push(i);
   c.support = i;
   c.supportRoute = routeFor(g, destination(c), [i]);
+  if (c.supportRoute.length === 2) g.seasonal.flown = true;
+  recordChoice(g, "backup", c.id, [i]);
   c.crossing = travel(g, { ...c, route: c.supportRoute, team: [i] });
   if (c.phase === "Outbound") c.crossing = Math.max(c.left, c.crossing);
   c.supportDuration = c.crossing;
@@ -681,10 +758,15 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
   }
   const returning = busy(g, team[0]);
   if (returning) {
+    c.hops = (returning.relay === team[0] ? (returning.hops ?? 1) : 0) + 1;
     c.relay = team[0];
     returning.team = returning.team.filter((i) => i !== team[0]);
     if (!returning.team.length) g.calls.splice(g.calls.indexOf(returning), 1);
   }
+  c.sentAt = g.clock;
+  c.urgent = c.left <= 8;
+  if (plan.route.length === 2) g.seasonal.flown = true;
+  recordChoice(g, usePair ? "technique" : "send", c.id, team);
   c.team = team.slice();
   c.goal = target(g, c);
   c.odds = chance(g, c, team);
@@ -700,7 +782,9 @@ function routeFor(
 ): Point[] {
   const [x, y] = end;
   const fly =
-    g.weather !== 1 && ids.some((i) => traits[i] === 6 && g.heroes[i].wins);
+    g.seasonal.challenge !== 2 &&
+    g.weather !== 1 &&
+    ids.some((i) => traits[i] === 6 && g.heroes[i].wins);
   return fly
     ? [start, end]
     : [
@@ -717,7 +801,8 @@ function travel(g: Game, c: Call) {
     [u, v] = c.phase === "Returning" ? hq : (c.route[0] ?? hq);
   return (
     (3 + (Math.abs(x - u) + Math.abs(y - v)) * 0.95) *
-      (c.route.length === 2 ? 0.58 : 1) *
+      (c.route.length === 2 ? 0.58 : 1 - g.agency.rooms[3] * 0.05) *
+      (has(g, 0) ? 0.85 : 1) *
       (mod(g) === 2 ? 1.3 : 1) *
       [1, 1.35, 1.2, 1][g.weather] *
       (c.team.some((i) => g.heroes[i].train === 2) ? 0.7 : 1) *
@@ -730,18 +815,15 @@ function travel(g: Game, c: Call) {
 export function available(g: Game, c: Call, i: number) {
   const job = busy(g, i);
   return (
-    g.line.includes(i) &&
+    g.line.slice(0, capacity(g)).includes(i) &&
     !g.heroes[i].rest &&
     (!job ||
-      (c.phase === "Open" && job.phase === "Returning" && job.relay !== i))
+      (c.phase === "Open" &&
+        job.phase === "Returning" &&
+        (job.relay !== i || (has(g, 4) && (job.hops ?? 1) < 2))))
   );
 }
-export function deployment(
-  g: Game,
-  c: Call,
-  team: number[],
-  from?: Point,
-) {
+export function deployment(g: Game, c: Call, team: number[], from?: Point) {
   const job = busy(g, team[0]);
   const start = from ?? (job?.phase === "Returning" ? at(job) : hq);
   if (c.chase) {
@@ -769,7 +851,7 @@ export function deployment(
       route,
       eta,
       wait: eta,
-      valid: true,
+      valid: eta <= c.chase.end - g.clock + 1e-6,
       delayed: road(g, route, sites),
       spot,
       spotFrac,
@@ -822,22 +904,34 @@ export function command(g: Game, c: Call, action: "scan" | "close") {
       c.chase.end += 6;
     }
   } else return false;
+  recordChoice(g, action, c.id, []);
   g.ops.charges--;
   return true;
 }
 export function decide(g: Game, c: Call, j: number) {
-  if (c.phase === "Decision" && !c.crossing && g.calls.includes(c))
+  if (
+    g.state === "Live" &&
+    c.phase === "Decision" &&
+    !c.crossing &&
+    g.calls.includes(c)
+  ) {
+    recordChoice(g, "decide", c.id, [j]);
     resolve(
       g,
       c,
       stats(g, c.team, c)[j] >= target(g, c)[j],
       skills[j] + " check • needed " + target(g, c)[j],
     );
+  }
 }
 function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
   const team = stats(g, c.team, c);
+  track(g, c, ok);
   const previous = g.trust[c.site];
-  g.trust[c.site] = Math.max(0, Math.min(100, previous + (ok ? 6 : -10)));
+  g.trust[c.site] = Math.max(
+    0,
+    Math.min(100, previous + (ok ? 6 + g.agency.rooms[7] : -10)),
+  );
   const delta = g.trust[c.site] - previous;
   g.agency.shift.trust[c.site] += delta;
   let injured: number | undefined;
@@ -927,7 +1021,10 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       additions.push(names[h.id] + " injured • −1 to each stat for 55s");
     }
     g.missed++;
-    g.rep = Math.max(0, g.rep - (g.mode === "Career" ? 6 : 10));
+    g.rep = Math.max(
+      0,
+      g.rep - (g.mode === "Career" ? 6 : 10 + 3 * stacks(g, 6)),
+    );
     g.streak++;
     if (c.critical && !c.rescue) {
       const place = sites.findIndex(
@@ -977,19 +1074,31 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     c.route = routeFor(g, destination(c), c.team).reverse();
     c.total = c.left = travel(g, c);
   }
+  if (has(g, 9) && g.seasonal.emergency && g.rep <= 30) {
+    g.seasonal.emergency = false;
+    g.heroes.forEach((h) => (h.rest = h.restTotal = 0));
+    notice(g, "Emergency protocol · Rest cleared");
+  }
+  if (!ok && g.seasonal.challenge === 4) {
+    g.state = "Lost";
+    g.tip = "Perfect record broken";
+    finish(g);
+  }
   if ((g.mode !== "Career" && !g.rep) || (!ok && c.rescue)) {
     g.state = "Lost";
+    finish(g);
     g.tip = c.rescue ? c.critical + " lost" : "Reputation exhausted";
   }
 }
 export function tick(g: Game) {
-  if (g.state !== "Live") return;
+  if (g.state !== "Live" || g.seasonal.choice.length) return;
   const previousWeatherPeriod = Math.floor(g.clock / 40);
   g.clock = Math.round((g.clock + 0.05) * 20) / 20;
   g.heroes.forEach((h) => {
     if (h.rest || busy(g, h.id)) g.agency.shift.rows[h.id].away += 0.05;
-    h.rest = Math.max(0, h.rest - 0.05);
-    if (h.injury) h.injury = Math.max(0, h.injury - 0.05);
+    h.rest = h.rest <= 0.050001 ? 0 : h.rest - 0.05;
+    if (!h.rest) h.restTotal = 0;
+    if (h.injury) h.injury = h.injury <= 0.050001 ? 0 : h.injury - 0.05;
   });
   if (Math.floor(g.clock / 40) > previousWeatherPeriod)
     g.weather = (g.weather + 1) % 4;
@@ -1031,7 +1140,12 @@ export function tick(g: Game) {
         const help =
           g.mode === "Career" && g.streak >= 2 && c.odds > 0 ? 10 : 0;
         c.odds = chance(g, c, c.team);
-        const roll = rand(g) * 100;
+        let roll = rand(g) * 100;
+        if (has(g, 8) && g.seasonal.retry && roll >= c.odds + help) {
+          g.seasonal.retry = false;
+          roll = rand(g) * 100;
+          c.complication = (c.complication ?? "") + " · Second chance used";
+        }
         const a = stats(g, c.team, c);
         const ball = landing(a, target(g, c), roll < c.odds + help, g.seed);
         resolve(g, c, inside(ball, a), c.complication ?? "", ball);
@@ -1041,14 +1155,23 @@ export function tick(g: Game) {
         resolve(g, c, false, "Decision expired");
         break;
       case "Returning": {
-        c.team.forEach((i) => (g.heroes[i].rest = restTime(g, c, i)));
+        c.team.forEach((i) => {
+          const r = restTime(g, c, i);
+          g.heroes[i].rest = r;
+          g.heroes[i].restTotal = r;
+        });
         g.calls.splice(g.calls.indexOf(c), 1);
       }
     }
   }
   if (g.state !== "Live") return;
   const endless = g.mode === "Endless";
-  if (endless && g.clock >= g.ops.nextPair && !g.ops.link) {
+  checkpoint(g);
+  if (
+    ((endless && g.clock >= g.ops.nextPair) ||
+      (g.seasonal.challenge === 3 && g.clock < 95)) &&
+    !g.ops.link
+  ) {
     const k = (g.ops.round + 1) % chains.length,
       p = chains[k];
     if (p.sites.every((site) => !g.calls.some((c) => c.site === site))) {
@@ -1056,8 +1179,9 @@ export function tick(g: Game) {
       linkPair(g, k, g.calls[g.calls.length - 2], g.calls[g.calls.length - 1]);
       g.spentPairs = [];
       g.ops.nextPair = g.clock + 120;
-      g.ops.charges = 2;
+      g.ops.charges = charges(g);
       g.ops.closures = [];
+      blockRoads(g);
       g.ops.shortcut = false;
     }
   }
@@ -1066,21 +1190,24 @@ export function tick(g: Game) {
       .map((_, i) => i)
       .filter((i) => !g.calls.some((c) => c.site === i));
     const clear = free.filter(
-      (site) => !g.results.some((r) => r.site === site),
+      (site) => !g.agency.shift.reports.some((r) => r.site === site),
     );
-    if (free.length > Number(!!g.ops.link))
-      spawn(g, pick(g, clear.length ? clear : free), Math.floor(rand(g) * 12));
+    if (free.length > Number(!!g.ops.link)) {
+      const pool = clear.length ? clear : free;
+      const x = (g.seasonal.events = mix(g.seasonal.events + 1));
+      spawn(g, pool[x % pool.length], mix(x) % 12);
+    }
     g.next =
       g.clock +
       (endless
-        ? Math.max(2, 12 - g.clock / 28)
+        ? Math.max(1.5, Math.max(2, 12 - g.clock / 28) * 0.85 ** stacks(g, 3))
         : Math.max(
             7,
             15 -
               g.day * 0.35 -
               (mod(g) === 1 ? 3 : 0) -
               Math.min(3, g.season - 1),
-          ));
+          ) * (g.seasonal.challenge === 5 ? 0.7 : 1));
   }
   if (
     !endless &&
@@ -1088,17 +1215,15 @@ export function tick(g: Game) {
     !g.calls.some((c) => c.phase !== "Returning")
   ) {
     g.state = finale(g) ? (g.saved === 3 ? "Won" : "Lost") : "Break";
-    const pool = [0, 1, 2, 3, 4];
-    g.choices = [0, 1, 2].map(
-      () => pool.splice(Math.floor(rand(g) * pool.length), 1)[0],
-    );
+    finish(g);
   }
 }
 export function advance(g: Game, boost?: number) {
-  if (g.state !== "Break") return;
+  if (g.state !== "Break" || g.seasonal.practice) return;
   if (g.mode === "Roguelike") {
     if (boost === undefined || !g.choices.includes(boost)) return;
-    g.boost.push(boost);
+    if (g.seasonal.draft) g.seasonal.perks.push(boost);
+    else g.boost.push(boost);
   }
   if (++g.day > 15) {
     g.day = 1;
@@ -1120,6 +1245,7 @@ function linkPair(g: Game, kind: number, a: Call, b: Call) {
     sites: [a.site, b.site],
     won: 0,
     lost: 0,
+    born: g.clock,
   };
   if (kind === 1) {
     a.brief = [
@@ -1156,7 +1282,9 @@ export function consequence(g: Game, c: Call) {
 }
 function allowResponse(g: Game, c: Call) {
   const soon = Math.min(
-    ...g.line.map((i) => readyIn(g, i) + deployment(g, c, [i]).eta),
+    ...g.line
+      .slice(0, capacity(g))
+      .map((i) => readyIn(g, i) + deployment(g, c, [i]).eta),
   );
   c.total = c.left = Math.max(c.left, Math.ceil(soon) + 8);
 }
@@ -1169,7 +1297,7 @@ function extraCall(
     .map((_, i) => i)
     .filter((i) => !g.calls.some((v) => v.site === i));
   const site =
-    candidates.find((i) => !g.results.some((r) => r.site === i)) ??
+    candidates.find((i) => !g.agency.shift.reports.some((r) => r.site === i)) ??
     candidates[0];
   if (site === undefined) return false;
   const type = kind === "Heist" ? 7 : kind === "Recovery" ? 4 : 2;
@@ -1284,4 +1412,48 @@ function settleLink(g: Game, c: Call, ok: boolean, notes: string[]) {
         : "Link lost · All districts occupied",
     );
   }
+}
+
+function recordChoice(g: Game, action: string, id: number, team: number[]) {
+  const d = g.seasonal.decisions;
+  d.push([g.clock, action, id, ...team].join(" "));
+  if (d.length > 200) d.shift();
+}
+export function begin(g: Game) {
+  if (g.state !== "Ready") return;
+  if (!g.seasonal.opening && g.mode !== "Endless")
+    g.seasonal.opening = JSON.stringify({ ...g, log: [] });
+  g.state = "Live";
+}
+export function retry(g: Game): Game | undefined {
+  if (!g.seasonal.opening) return;
+  const clone: Game = JSON.parse(g.seasonal.opening);
+  clone.seasonal.practice = true;
+  clone.seasonal.signed = -1;
+  return clone;
+}
+export function challengeGame(input: string, daily = false) {
+  const seed = dailySeed(input);
+  const rule = daily
+    ? { seed, day: 1 + (seed % 12), season: 1, challenge: mix(seed) % 7 }
+    : decode(input);
+  if (!rule) return;
+  const g = fresh("Career", rule.seed);
+  g.day = rule.day;
+  g.season = rule.season;
+  g.seasonal.practice = true;
+  g.seasonal.challenge = rule.challenge;
+  g.seasonal.date = daily ? input : "";
+  if (rule.challenge >= 0 && rule.challenge !== 6) {
+    g.line = Array.from({ length: 16 }, (_, i) => i)
+      .sort((a, b) => mix(rule.seed + a) - mix(rule.seed + b))
+      .slice(0, 8);
+    g.owned = g.line.slice();
+    g.heroes.forEach((h) => {
+      h.wins = 1;
+      h.level = 2;
+    });
+  }
+  setup(g);
+  return g;
 }
