@@ -12,6 +12,8 @@ test("relay bridges obey the sequence and reward one attempt", async ({
   for (const c of "dwdsesdwewdsed") {
     await p.keyboard.press(c);
     if (c === "e") {
+      await expect(p.locator(".boardTilt.zoom")).toBeVisible();
+      await expect(p.locator(".tile.current")).toHaveCount(1);
       const code = await p.locator(".decode strong").allTextContents();
       expect(code).toHaveLength(4);
       for (const arrow of code)

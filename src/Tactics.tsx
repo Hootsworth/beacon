@@ -75,34 +75,6 @@ export function LinkMap({ g, inspect }: { g: Game; inspect: () => void }) {
               </g>
             );
           })}
-        {g.agency.shift.reports.slice(0, 12).map(
-          (r) =>
-            r.time !== undefined &&
-            r.site !== undefined &&
-            g.clock - r.time < 16 && (
-              <g
-                className="cityFx"
-                key={"after" + r.id}
-                transform={"translate(" + project(sites[r.site]) + ")"}
-              >
-                {r.kind === 6 ? (
-                  <path
-                    stroke="#ffce7c"
-                    fill="none"
-                    strokeWidth="4"
-                    d="M-90 24v-65h44v65zM-90 24l44 -65M-90 -41l44 65"
-                  />
-                ) : r.kind === 2 && r.ok ? (
-                  <path
-                    stroke="#fdf5a8"
-                    strokeDasharray="7 6"
-                    strokeWidth="7"
-                    d="M-85 18h155"
-                  />
-                ) : null}
-              </g>
-            ),
-        )}
         {l && (g.state === "Ready" || g.clock - (l.born ?? 0) < 4) && (
           <polyline
             key={l.ids.join("-")}

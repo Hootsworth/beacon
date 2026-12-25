@@ -1,4 +1,3 @@
-.relayBoard,
 .recap {
   position: fixed;
   inset: 2.5%;
@@ -23,15 +22,6 @@
   overflow: auto;
   isolation: isolate;
 }
-.relayBoard:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(#0002 0 1px, transparent 1px 4px);
-}
-.relayBoard header,
-.relayBoard footer,
 .recap footer {
   display: flex;
   align-items: center;
@@ -39,84 +29,6 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.relayBoard section {
-  flex: 1;
-  position: relative;
-  min-height: 230px;
-  background:
-    linear-gradient(#42fddb10 1px, transparent 1px),
-    linear-gradient(90deg, #42fddb10 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(transparent, #000 9% 91%, transparent);
-}
-.relayBoard svg {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  stroke: #96ddd8;
-  stroke-width: 0.023;
-  fill: #052328;
-}
-.relayBoard svg g {
-  cursor: pointer;
-}
-.relayBoard .gap {
-  stroke-dasharray: 0.09 0.07;
-  stroke: #36847a;
-}
-.relayBoard .signal rect,
-.relayBoard .lit {
-  fill: #54fbe1;
-  background: #54fbe1;
-  color: #02211f;
-  filter: drop-shadow(0 0 0.08px #4efbdc);
-}
-.relayBoard .packet rect,
-.relayBoard .next {
-  stroke: #ffc24b;
-  color: #ffc24b;
-  border-color: #ffc24b;
-}
-.relayBoard .hub rect {
-  stroke: #52ffbe;
-  stroke-width: 0.05;
-}
-.relayBoard svg text {
-  fill: #fff;
-  stroke: none;
-  text-anchor: middle;
-  font: bold 0.245px monospace;
-}
-.relayBoard svg .signal text:not(.tag) {
-  fill: #001d21;
-}
-.relayBoard svg .tag {
-  font-size: 0.15px;
-}
-.relayBoard .decode {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 22px;
-  text-align: center;
-  background: #012429f7;
-  border: 2px solid #55fbe1;
-  box-shadow: 0 0 70px #000c;
-}
-.decode strong,
-.relayBoard footer i {
-  display: inline-block;
-  margin: 10px 3px;
-  border: 1px solid #699793;
-  padding: 8px 15px;
-  font-size: 24px;
-}
-.relayBoard footer i {
-  padding: 4px 16px;
-}
-.relayBoard button,
 .recap button,
 .hack {
   background: #09383c;
@@ -124,16 +36,10 @@
   color: #b3ffef;
   padding: 8px 14px;
 }
-.relayBoard button:hover,
 .recap button:hover,
 .hack:hover {
   background: #96f7df;
   color: #041d25;
-}
-.relayBoard footer small {
-  display: block;
-  margin-top: 6px;
-  color: #7eb8b4;
 }
 .recap {
   background: #02171dc9;
@@ -161,20 +67,12 @@
 .recap .events button {
   margin: 3px;
 }
-.relayBoard header,
-.relayBoard footer,
 .recap footer {
   position: static;
   height: auto;
   background: none;
   width: auto;
   padding: 0;
-}
-.relayBoard header span {
-  color: #ffd977;
-}
-.relayBoard svg text {
-  font-family: monospace;
 }
 .cityFx {
   pointer-events: none;
@@ -199,38 +97,10 @@
     animation: none;
   }
 }
-dialog.relayBoard {
-  width: 95%;
-  height: 95%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-}
-dialog.relayBoard::backdrop {
-  background: #001219db;
-}
-.relayBoard .signal rect {
-  animation: signalGlow 1s ease-in-out alternate infinite;
-}
-@keyframes signalGlow {
-  to {
-    stroke-width: 0.07;
-    stroke: #dbfffd;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .relayBoard .signal rect {
-    animation: none;
-  }
-}
-.reduced .relayBoard .signal rect {
-  animation: none;
-}
 .recap {
   background: #031a20;
 }
-.recap footer,
-.relayBoard footer {
+.recap footer {
   flex-direction: row;
   display: flex;
   justify-content: space-between;

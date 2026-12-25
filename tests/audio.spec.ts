@@ -36,3 +36,35 @@ test("Beacon map, soundtrack, selection, captions and mute", async ({
   await expect(p.getByLabel("Music")).toHaveValue("0.12");
   await expect(p.getByLabel("Mute")).toBeChecked();
 });
+
+test("rapid hero picks silence the previous speaker immediately", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const Native = window.Audio;
+    const clips: HTMLAudioElement[] = [];
+    Object.assign(window, {
+      clips,
+      Audio: class extends Native {
+        constructor(src?: string) {
+          super(src);
+          if (src?.includes("hero")) clips.push(this);
+        }
+      },
+    });
+  });
+  await p.goto("http://127.0.0.1:4173/");
+  await p.getByText("Continue as guest").click();
+  await p.getByRole("button", { name: "Career", exact: true }).click();
+  await p.getByTitle("Dock fire", { exact: true }).click();
+  for (const key of ["5", "6", "4", "3"]) await p.keyboard.press(key);
+  const active = () =>
+    p.evaluate(() =>
+      (window as any).clips
+        .filter((a: HTMLAudioElement) => !a.paused)
+        .map((a: HTMLAudioElement) => new URL(a.src).pathname),
+    );
+  await expect.poll(active).toEqual(["/hero2-0.wav"]);
+  await p.keyboard.press("3");
+  await expect.poll(active).toEqual([]);
+});

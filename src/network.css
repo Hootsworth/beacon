@@ -1,0 +1,481 @@
+dialog.relayBoard {
+  --aqua: #5cffe2;
+  --ink: #031b20;
+  --unit: min(3.6vw, 6vh);
+  position: fixed;
+  inset: 1.8%;
+  width: 96.4%;
+  height: 96.4%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #e0fffa;
+  border: 2px solid #39f6d9;
+  border-radius: 50% / 2.4%;
+  background: radial-gradient(
+    ellipse at 50% 52%,
+    #0e595a 0%,
+    #07323d 36%,
+    #03161f 65%,
+    #01050b 90%
+  );
+  box-shadow:
+    inset 0 0 48px #00ffe521,
+    0 0 20px #00ffc42b;
+  font:
+    600 clamp(11px, 1.05vw, 17px) "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.045em;
+  isolation: isolate;
+}
+.relayBoard::backdrop {
+  background: #010709f5;
+}
+.relayBoard:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#00112224 0 1px, transparent 1px 4px);
+  pointer-events: none;
+  z-index: 10;
+}
+.relayBoard button {
+  background: #073133;
+  border: 1px solid #4a938f;
+  color: inherit;
+  font: inherit;
+  padding: 0.35em 0.75em;
+  border-radius: 1px;
+}
+.relayBoard button:enabled:hover {
+  color: #001a1e;
+  background: var(--aqua);
+}
+.scopeBar {
+  position: absolute;
+  top: 4%;
+  left: 3.5%;
+  right: 3.5%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  z-index: 4;
+  color: var(--aqua);
+}
+.scopeBar > button,
+.consoleBase small {
+  justify-self: end;
+  text-align: right;
+}
+.scopeBar span,
+.consoleBase small {
+  color: #86b5b9;
+}
+.scopeBar b {
+  font-size: 1.45em;
+  color: white;
+}
+.integrity {
+  display: flex;
+  gap: 0.35em;
+  align-items: center;
+}
+.integrity i,
+.dataGauge i {
+  display: block;
+  width: 1.65em;
+  height: 0.7em;
+  border: 1px solid #56a29f;
+  transform: skewX(-20deg);
+}
+.relayBoard .lit {
+  background: #60f8d3;
+  color: #032229;
+  box-shadow: 0 0 12px #41f4cada;
+}
+.consoleBase {
+  top: auto;
+  bottom: 4.5%;
+}
+.controlPad {
+  display: flex;
+  gap: 0.3em;
+}
+.controlPad button {
+  font-size: 1.2em;
+  padding: 0.22em 0.5em;
+}
+.dataGauge {
+  width: 40vw;
+  font-size: 0.9em;
+  letter-spacing: 0.1em;
+}
+.dataGauge div {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid #8cc8bc;
+  margin-top: 6px;
+  transform: skewX(-18deg);
+}
+.dataGauge i {
+  flex: 1;
+  height: 1.05em;
+  transform: none;
+}
+.transmission {
+  position: absolute;
+  bottom: 14%;
+  text-align: center;
+  width: 100%;
+  color: #e9fffc;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #010b12;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.boardTilt {
+  position: absolute;
+  left: 14%;
+  top: 19%;
+  width: 72%;
+  height: 54%;
+  transform-style: preserve-3d;
+  transform: perspective(140vh) rotateX(36deg) scale(var(--magnify, 1))
+    translate(var(--panX), var(--panY));
+  transition: transform 0.55s cubic-bezier(0.2, 0.68, 0.2, 1);
+}
+.lattice {
+  position: absolute;
+  inset: -65% -44%;
+  background-image:
+    linear-gradient(#51eace24 1px, transparent 1px),
+    linear-gradient(90deg, #51eace24 1px, transparent 1px),
+    linear-gradient(#41cdeb13 1px, transparent 1px),
+    linear-gradient(90deg, #41cdeb13 1px, transparent 1px);
+  background-size:
+    6em 6em,
+    6em 6em,
+    1.5em 1.5em,
+    1.5em 1.5em;
+  mask-image: radial-gradient(ellipse, #000 26%, transparent 68%);
+  transform: translateZ(-22px);
+}
+.track {
+  position: absolute;
+  box-shadow: 0 0 7px #21cff566;
+  background: #89bbc4;
+  color: white;
+}
+.track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #cefff9;
+  transform-origin: left;
+  animation: routeIn 0.38s ease-out;
+}
+.track.vertical i {
+  transform-origin: top;
+  animation-name: verticalIn;
+}
+.track.powered {
+  box-shadow: 0 0 10px var(--aqua);
+}
+.track.broken {
+  background: repeating-linear-gradient(
+    90deg,
+    #4be5c6a6 0 6px,
+    transparent 6px 12px
+  );
+}
+.track.broken.vertical {
+  background: repeating-linear-gradient(#4be5c6a6 0 6px, transparent 6px 12px);
+}
+.broken i {
+  position: absolute;
+  left: 27%;
+  width: 46%;
+  height: 10px;
+  top: -4px;
+  background: #0c6a5b;
+  border: 1px solid #31dfa8;
+  border-radius: 10px;
+  box-shadow:
+    0 0 10px #00ffaa77,
+    inset 0 0 6px #1cfa9f;
+  animation: none;
+}
+.broken.vertical i {
+  left: -4px;
+  width: 10px;
+  top: 27%;
+  height: 46%;
+}
+@keyframes routeIn {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes verticalIn {
+  from {
+    transform: scaleY(0);
+  }
+}
+.relayBoard button.tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  pointer-events: auto;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  width: var(--unit);
+  height: var(--unit);
+  border: 2px solid #c2ebe7;
+  background: linear-gradient(145deg, #175465, #082534);
+  box-shadow:
+    0 4px #0c414b,
+    0 6px #477c7c,
+    0 9px 10px #001822,
+    inset 0 0 8px #76eedd40;
+  transform-style: preserve-3d;
+  color: #8affdc;
+}
+.relayBoard button.tile.current {
+  box-shadow:
+    0 0 0 6px #38cdb710,
+    0 0 0 8px white,
+    0 0 24px 12px #1dfffaaa;
+}
+.relayBoard .tile.forge {
+  border-color: #4ee5ff;
+  outline: 1px solid #4ee5ff;
+  outline-offset: 4px;
+}
+.relayBoard .tile.exit {
+  border: 5px double #fff;
+  background: #12463e;
+}
+.tile .hologram {
+  position: absolute;
+  bottom: 105%;
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  padding: 0.48em;
+  transform: translateZ(18px) rotateX(-36deg);
+  transform-origin: bottom;
+  background: linear-gradient(#0c6874df, #093338ab);
+  border: 1px solid #5edbcaa6;
+  box-shadow: 0 0 12px #05ffc621;
+  color: #cafff4;
+  pointer-events: none;
+}
+.tile .hologram svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+.tile .hologram small {
+  font: 600 0.75em "IBM Plex Mono";
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.courier {
+  --glow: #76fff1;
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 2;
+}
+.hostile {
+  --glow: #ff5335;
+}
+.footprint {
+  position: absolute;
+  width: calc(var(--unit) * 1.7);
+  height: calc(var(--unit) * 1.7);
+  transform: translate(-50%, -50%) translateZ(2px);
+  border: 2px solid var(--glow);
+  box-shadow:
+    0 0 25px var(--glow),
+    inset 0 0 15px var(--glow);
+  animation: pingSignal 1.4s infinite;
+}
+@keyframes pingSignal {
+  from {
+    opacity: 0.9;
+    scale: 0.9;
+  }
+  to {
+    opacity: 0;
+    scale: 1.28;
+  }
+}
+.chip {
+  position: absolute;
+  width: calc(var(--unit) * 0.84);
+  height: calc(var(--unit) * 0.84);
+  transform: translate(-50%, -50%) translateZ(12px);
+  transform-style: preserve-3d;
+  animation: hoverChip 1.8s alternate infinite ease-in-out;
+}
+@keyframes hoverChip {
+  to {
+    transform: translate(-50%, -50%) translateZ(19px);
+  }
+}
+.chip i,
+.chip b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#064452, #15818a);
+  border: 2px solid var(--glow);
+  box-shadow: 0 0 10px var(--glow);
+}
+.chip i:nth-child(1) {
+  transform: rotateX(90deg) translateZ(calc(var(--unit) * 0.42));
+}
+.chip i:nth-child(2) {
+  transform: rotateX(-90deg) translateZ(calc(var(--unit) * 0.42));
+}
+.chip i:nth-child(3) {
+  transform: rotateY(90deg) translateZ(calc(var(--unit) * 0.42));
+}
+.chip i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(calc(var(--unit) * 0.42));
+}
+.chip b {
+  transform: translateZ(calc(var(--unit) * 0.42));
+  background: radial-gradient(white 12%, var(--glow) 15%, #053c47 59%);
+  border-color: white;
+}
+.crystal {
+  width: 1em;
+  height: 1em;
+  background: #fff5b7;
+  transform: rotate(45deg) skew(-8deg, -8deg);
+  margin: 0.33em;
+  box-shadow: 0 0 14px #ffe574;
+}
+.crystal i,
+.crystal b {
+  position: absolute;
+  inset: 0;
+  background: #f7b958;
+  clip-path: polygon(0 100%, 100% 100%, 50% 50%);
+}
+.crystal b {
+  background: white;
+  transform: rotate(180deg);
+}
+.relayBoard .buildKey,
+.relayBoard .decode {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #affff5;
+  background: #062c32f5;
+  box-shadow:
+    0 8px 30px #001519aa,
+    0 0 20px #41ffef55;
+  text-align: center;
+  z-index: 3;
+}
+.relayBoard .decode {
+  width: min(26vw, 43vh);
+  padding: 0 0 0.6em;
+}
+.decode b {
+  display: block;
+  text-align: left;
+  padding: 0.3em 0.8em;
+  background: linear-gradient(100deg, #11796b, #0ca993);
+  border-bottom: 1px solid #cffff3;
+  color: white;
+  letter-spacing: 0.1em;
+}
+.decode > div {
+  display: flex;
+  justify-content: center;
+  gap: 0.48em;
+  padding: 0.9em;
+}
+.decode strong {
+  font: 700 1.7em "IBM Plex Mono";
+  width: 1.5em;
+  border: 1px solid #7baba9;
+  background: #10343c;
+}
+.decode strong.next {
+  outline: 2px solid white;
+  box-shadow: 0 0 12px #5ce;
+}
+.decode.endCode {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.reduced .scene * {
+  animation: none !important;
+  transition: none !important;
+}
+.boardTilt.zoom {
+  --magnify: 1.23;
+}
+.relayBoard .decode:not(.endCode) {
+  animation: riseCode 0.26s 0.15s both;
+}
+@keyframes riseCode {
+  from {
+    opacity: 0;
+    translate: 0 -1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relayBoard .decode:not(.endCode) {
+    animation: none;
+  }
+}
+.reduced .relayBoard .decode:not(.endCode) {
+  animation: none;
+}
+.relayBoard .scopeBar > button:focus-visible {
+  outline: 1px dashed #aaffee;
+  outline-offset: 3px;
+}
+.relayBoard .tile.near:hover .hologram {
+  color: var(--aqua);
+}
+.relayBoard .tile .hologram {
+  pointer-events: auto;
+}
+.relayBoard .tile:disabled .hologram {
+  pointer-events: none;
+}
+/* Preserve a raised front face in WebKit, which flattens nested 3D layers in dialogs. */
+@supports (-webkit-nbsp-mode: space) {
+  .chip b {
+    transform: translateY(-45%);
+    box-shadow: 0 0 0.6em var(--glow);
+  }
+  .chip i:nth-child(1) {
+    transform: none;
+    background: linear-gradient(#05333a, #11606e);
+  }
+  .tile .hologram {
+    bottom: 118%;
+    transform: none;
+  }
+}

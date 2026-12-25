@@ -10,7 +10,7 @@ import {
   Handshake,
 } from "lucide-react";
 import { award } from "./records";
-import { heroLine, effect } from "./radio";
+import { heroLine, effect, stopSelection } from "./radio";
 import { iconsByStat } from "./Terminal";
 import { useEffect, useState, type ComponentType } from "react";
 import { Target, Crosshair, Zap, Users, Star, Plus, Minus } from "lucide-react";
@@ -197,6 +197,7 @@ export function Roster({
   function pick(id: number) {
     reset();
     if (g.owned.includes(id)) heroLine(id);
+    else stopSelection();
     select(id);
     if (tab === 3) set(0);
   }

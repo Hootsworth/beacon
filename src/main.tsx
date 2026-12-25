@@ -32,8 +32,8 @@ import { gear, extraction } from "./agency";
 import {
   soundtrack,
   heroLine,
+  stopSelection,
   effect,
-  cancelPick,
   radio,
   SettingsPanel,
 } from "./radio";
@@ -604,7 +604,7 @@ function App({ save: s }: { save: Save }) {
   }
   function close() {
     if (page === "Conflict") return;
-    cancelPick();
+    stopSelection();
     show(undefined);
     preview(-1);
     setPage("");
@@ -612,6 +612,8 @@ function App({ save: s }: { save: Save }) {
     choose([]);
   }
   function panel(name: string) {
+    cancelBanter();
+    stopSelection();
     setId(0);
     choose([]);
     if (name === "Roster" && !g.line.includes(hero)) setHero(g.line[0]);
@@ -654,7 +656,7 @@ function App({ save: s }: { save: Save }) {
     preview(-1);
     if (call) {
       if (!available(g, call, i)) return;
-      if (chosen.includes(i)) cancelPick();
+      if (chosen.includes(i)) stopSelection();
       else if (call.phase === "Open" || canSupport(call)) heroLine(i);
       if (call.phase !== "Open") {
         if (canSupport(call)) choose(chosen.includes(i) ? [] : [i]);
@@ -671,8 +673,8 @@ function App({ save: s }: { save: Save }) {
       );
       return;
     }
-    heroLine(i);
     panel("Roster");
+    heroLine(i);
     setHero(i);
   }
   function dispatch(usePair = false) {
@@ -736,7 +738,7 @@ function App({ save: s }: { save: Save }) {
       document.hidden
     )
       return;
-    if (!report && !end && g.line.length >= 2) {
+    if (!call && !report && !end && g.line.length >= 2) {
       if (!nextBanterAt.current)
         nextBanterAt.current = now + 10000 + Math.random() * 5000;
       else if (now >= nextBanterAt.current && !banterActive()) {
@@ -1786,6 +1788,7 @@ function App({ save: s }: { save: Save }) {
                       title="Once per shift · Reveal target and gain 12s"
                       onClick={() => {
                         cancelBanter();
+                        stopSelection();
                         g.ops.hacked = true;
                         hack(call);
                         commit();

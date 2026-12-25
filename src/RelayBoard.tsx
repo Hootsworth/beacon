@@ -1,15 +1,14 @@
+import { Network } from "./Network";
 import { useState, useEffect, useRef } from "react";
 import {
   arrows,
   nodes,
-  links,
   gates,
   packets,
   direction,
   sequence,
   signal,
   input,
-  connected,
   pursue,
 } from "./relay";
 import { pulse } from "./radio";
@@ -105,9 +104,14 @@ export function Relay({
         "s",
         "a",
       ].indexOf(e.key.toLowerCase());
-      if (e.repeat) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+      if (e.key === "Enter" && done) {
+        e.preventDefault();
+        finish(win);
+        return;
+      }
       if (e.key === "Escape") {
-        if (s.coding) press(-1);
+        if (s.coding && !done) press(-1);
         else finish(win);
       } else if (d >= 0) press(d % 4);
       else if (e.key.toLowerCase() === "e") press(-1);
@@ -121,92 +125,52 @@ export function Relay({
   return (
     <dialog
       ref={(el) => {
-        if (el && !el.open) el.showModal();
+        if (el && !el.open) {
+          el.showModal();
+          el.focus();
+        }
       }}
+      tabIndex={-1}
       className="relayBoard"
       aria-label="Hack relay"
       onCancel={(e) => e.preventDefault()}
     >
-      <header>
-        ◈ BEACON　 /　 SIGNAL RELAY{" "}
-        <span>
-          LINK {3 - s.errors}/3　·　{seconds}s
-        </span>
+      <div className="scopeBar">
+        <div>
+          ◈　BEACON　<span>/　SIGNAL RELAY</span>
+        </div>
+        <div className="integrity">
+          {[0, 1, 2].map((i) => (
+            <i key={i} className={i < 3 - s.errors ? "lit" : ""} />
+          ))}{" "}
+          <span>LINK</span>　 <b>{seconds}s</b>
+        </div>
         <button onClick={() => finish(win)}>
           {done ? "Return" : "Abort"}　×
         </button>
-      </header>
+      </div>
       <section>
-        <svg viewBox="-1 -0.8 11 5.6" aria-label="Signal network">
-          {links.map(([a, b], i) => (
-            <line
-              key={i}
-              x1={layout[a][0]}
-              y1={layout[a][1]}
-              x2={layout[b][0]}
-              y2={layout[b][1]}
-              className={connected(s, i) ? "wire" : "gap"}
-            />
-          ))}
-          {layout.map(([x, y], i) => {
-            const here = i === s.at,
-              shard = packets.includes(i) && !s.data.includes(i),
-              hub = gates.includes(i) && !s.built.includes(i);
-            return (
-              <g
-                key={i}
-                className={
-                  here ? "signal" : shard ? "packet" : hub ? "hub" : ""
-                }
-                transform={"translate(" + x + " " + y + ")"}
-                onClick={() => {
-                  if (
-                    !s.coding &&
-                    (here ||
-                      links.some((l) => l.includes(i) && l.includes(s.at)))
-                  )
-                    press(
-                      here
-                        ? -1
-                        : flip && layout[i][0] === layout[s.at][0]
-                          ? 2 - direction(s.at, i)
-                          : direction(s.at, i),
-                    );
-                }}
-              >
-                {pursuit && i === hunter && (
-                  <circle
-                    r=".3"
-                    fill="none"
-                    stroke="#ff633d"
-                    strokeWidth=".08"
-                  />
-                )}
-                <rect x="-.2" y="-.2" width=".4" height=".4" />
-                <text y=".08">
-                  {here
-                    ? "✦"
-                    : shard
-                      ? "◆"
-                      : hub
-                        ? "⚒"
-                        : i === 12
-                          ? "◎"
-                          : s.data.includes(i) || s.built.includes(i)
-                            ? "✓"
-                            : ""}
-                </text>
-                {(hub || shard || i === 12 || here) && (
-                  <text y="-.34" className="tag">
-                    {hub ? "BUILD" : here ? "YOU" : shard ? "DATA" : "UPLINK"}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+        <Network
+          s={s}
+          layout={layout}
+          hunter={pursuit ? hunter : undefined}
+          visit={(i) =>
+            press(
+              i === s.at
+                ? -1
+                : flip && layout[i][0] === layout[s.at][0]
+                  ? 2 - direction(s.at, i)
+                  : direction(s.at, i),
+            )
+          }
+        />
+        {gate && !s.coding && !done && (
+          <button className="buildKey" onClick={() => press(-1)}>
+            E　 BUILD PATH
+          </button>
+        )}
         {(done || s.coding) && (
-          <div className="decode">
+          <div className={"decode" + (done ? " endCode" : "")}>
             <b>
               {done
                 ? win
@@ -243,33 +207,34 @@ export function Relay({
           </div>
         )}
       </section>
-      <footer>
-        <div>
-          DATA　{s.data.length}/3　 PATHS {s.built.length}/3
-          <div>
-            {packets.map((i) => (
-              <i key={i} className={s.data.includes(i) ? "lit" : ""} />
-            ))}
-          </div>
-        </div>
-        <div role="status">
-          {s.message}
-          <small>
-            WASD or arrows to move · E to build · Shift paused
-            {advanced ? " · Evade the red trace" : ""}
-          </small>
-        </div>
-        <div>
+      <div className="transmission" role="status">
+        {s.message}
+      </div>
+      <div className="scopeBar consoleBase">
+        <div className="controlPad">
           {arrows.map((a, d) => (
             <button key={d} onClick={() => press(d)}>
               {a}
             </button>
-          ))}{" "}
+          ))}
           <button disabled={!gate} onClick={() => press(-1)}>
             E
           </button>
         </div>
-      </footer>
+        <div className="dataGauge">
+          DATA COLLECTED　{s.data.length}/3　 ·　PATHS {s.built.length}/3
+          <div>
+            {packets.map((i, n) => (
+              <i key={i} className={n < s.data.length ? "lit" : ""} />
+            ))}
+          </div>
+        </div>
+        <small>
+          WASD　 MOVE　 /　 E　 BUILD
+          <br />
+          {advanced ? "EVADE THE RED TRACE" : "SHIFT PAUSED"}
+        </small>
+      </div>
     </dialog>
   );
 }

@@ -150,23 +150,33 @@ function speak(text: string, file?: string) {
   mix();
   window.dispatchEvent(new CustomEvent("caption", { detail: text }));
 }
-export function heroLine(id: number) {
-  const now = performance.now();
-  clearTimeout(pending);
-  if (now < priorityUntil || localStorage.chatter === "off") return;
-  function answer() {
-    const index = count[id]++ % replies[id].length;
-    lastPick = performance.now();
-    if (id === 9) effect("send");
-    speak(
-      names[id] + " · " + replies[id][index],
-      id === 9 ? undefined : "hero" + id + "-" + index,
-    );
+let pickAudio: HTMLAudioElement | undefined;
+export function stopSelection() {
+  cancelPick();
+  if (pickAudio && voice === pickAudio) {
+    pickAudio.pause();
+    voice = undefined;
+    mix();
+    window.dispatchEvent(new CustomEvent("caption", { detail: "" }));
   }
-  // Give rapid picks a single pending slot instead of playing a backlog.
-  if (now - lastPick < 1050)
-    pending = window.setTimeout(answer, 1050 - (now - lastPick));
-  else answer();
+  pickAudio = undefined;
+}
+export function heroLine(id: number) {
+  stopSelection();
+  if (
+    performance.now() < priorityUntil ||
+    localStorage.chatter === "off" ||
+    document.hidden
+  )
+    return;
+  const index = count[id]++ % replies[id].length;
+  lastPick = performance.now();
+  if (id === 9) effect("send");
+  speak(
+    names[id] + " · " + replies[id][index],
+    id === 9 ? undefined : "hero" + id + "-" + index,
+  );
+  pickAudio = voice;
 }
 export function cancelPick() {
   clearTimeout(pending);
@@ -210,7 +220,7 @@ export function SettingsPanel({
       if (fx) fx.volume = Number(localStorage.fx ?? 0.23);
     }
     if (localStorage.chatter === "off") {
-      cancelPick();
+      stopSelection();
       cancelBanter();
     }
     void score();
