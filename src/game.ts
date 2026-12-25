@@ -15,7 +15,8 @@ import {
   notice,
   road,
   chasePath,
-  movingPoint,
+  chaseFrac,
+  along,
   at,
   type Chase,
 } from "./crossed";
@@ -265,6 +266,7 @@ export type Report = {
   title: string;
   id?: number;
   site?: number;
+  pos?: Point;
   ball?: Point;
   seed?: number;
   crew?: number[];
@@ -468,12 +470,7 @@ export function target(g: Game, c: Call) {
         (g.mode === "Endless" ? g.clock / 1100 : 0),
     );
   return [...brief(c)[3]].map((n, j) =>
-    Math.min(
-      10,
-      Math.round(+n * scale) +
-        (c.extra === j ? 2 : 0) -
-        (c.chase?.pick === 1 && j === 2 ? 2 : 0),
-    ),
+    Math.min(10, Math.round(+n * scale) + (c.extra === j ? 2 : 0)),
   );
 }
 export const scout = (g: Game, ids: number[]) =>
@@ -545,6 +542,10 @@ export function upgrade(g: Game) {
   }
   g.spentPairs ??= [];
   g.ops.outcomes ??= [];
+  for (const c of g.calls)
+    if (c.chase)
+      c.chase.end ??=
+        (c.chase as { windows?: number[] }).windows?.[1] ?? g.clock + c.left;
   g.agency ??= agency();
   g.heroes.forEach((h) => {
     h.tier ??= h.train ? 1 : 0;
@@ -688,7 +689,7 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
   c.goal = target(g, c);
   c.odds = chance(g, c, team);
   c.phase = "Outbound";
-  setRoute(c, plan);
+  setRoute(g, c, plan);
   return true;
 }
 function routeFor(
@@ -710,8 +711,7 @@ function routeFor(
         end,
       ];
 }
-export const destination = (c: Call) =>
-  c.chase ? c.chase.path[c.chase.pick + 1] : sites[c.site];
+export const destination = (c: Call) => c.chase?.spot ?? sites[c.site];
 function travel(g: Game, c: Call) {
   const [x, y] = destination(c),
     [u, v] = c.phase === "Returning" ? hq : (c.route[0] ?? hq);
@@ -740,61 +740,61 @@ export function deployment(
   g: Game,
   c: Call,
   team: number[],
-  pick = c.chase?.pick ?? 0,
   from?: Point,
 ) {
   const job = busy(g, team[0]);
   const start = from ?? (job?.phase === "Returning" ? at(job) : hq);
-  const temp = {
-    ...c,
-    team,
-    chase: c.chase ? { ...c.chase, pick } : undefined,
-  };
-  temp.route = routeFor(g, destination(temp), team, start);
-  const eta = travel(g, temp);
-  const wait = c.chase ? c.chase.windows[pick] - g.clock : eta;
-  return {
-    route: temp.route,
-    eta,
-    wait,
-    valid: eta <= wait + 1e-6,
-    delayed: road(g, temp.route, sites),
-  };
-}
-function setRoute(c: Call, plan: ReturnType<typeof deployment>) {
-  c.route = plan.route;
-  c.total = c.left = plan.wait;
   if (c.chase) {
-    c.chase.ride = plan.eta;
-    c.margin = plan.wait - plan.eta;
+    let spotFrac = chaseFrac(c.chase, g.clock);
+    let spot = along(c.chase.path, spotFrac);
+    for (let i = 0; i < 3; i++) {
+      const route = routeFor(g, spot, team, start);
+      const eta = travel(g, {
+        ...c,
+        team,
+        route,
+        chase: { ...c.chase, spot },
+      });
+      spotFrac = chaseFrac(c.chase, Math.min(c.chase.end, g.clock + eta));
+      spot = along(c.chase.path, spotFrac);
+    }
+    const route = routeFor(g, spot, team, start);
+    const eta = travel(g, {
+      ...c,
+      team,
+      route,
+      chase: { ...c.chase, spot },
+    });
+    return {
+      route,
+      eta,
+      wait: eta,
+      valid: true,
+      delayed: road(g, route, sites),
+      spot,
+      spotFrac,
+    };
   }
+  const route = routeFor(g, destination(c), team, start);
+  const eta = travel(g, { ...c, team, route });
+  return {
+    route,
+    eta,
+    wait: eta,
+    valid: true,
+    delayed: road(g, route, sites),
+  };
 }
-export function intercept(g: Game, c: Call, pick: number) {
-  const m = c.chase;
-  if (
-    g.state !== "Live" ||
-    !g.calls.includes(c) ||
-    !m ||
-    ![0, 1].includes(pick) ||
-    m.windows[pick] <= g.clock ||
-    pick === m.pick
-  )
-    return false;
-  if (c.phase === "Open") {
-    m.pick = pick;
-    return true;
+function setRoute(g: Game, c: Call, plan: ReturnType<typeof deployment>) {
+  c.route = plan.route;
+  c.total = c.left = plan.eta;
+  if (c.chase && plan.spot && plan.spotFrac !== undefined) {
+    c.chase.resume = { frac: chaseFrac(c.chase, g.clock), time: g.clock };
+    c.chase.spot = plan.spot;
+    c.chase.spotFrac = plan.spotFrac;
+    c.chase.meet = g.clock + plan.eta;
+    c.margin = Math.max(0, c.chase.end - (g.clock + plan.eta));
   }
-  if (c.phase !== "Outbound" || m.redirected || c.support !== undefined)
-    return false;
-  const plan = deployment(g, c, c.team, pick, at(c));
-  if (!plan.valid) return false;
-  m.pick = pick;
-  m.redirected = true;
-  c.goal = undefined;
-  c.goal = target(g, c);
-  c.odds = chance(g, c, c.team);
-  setRoute(c, plan);
-  return true;
 }
 export function command(g: Game, c: Call, action: "scan" | "close") {
   if (
@@ -816,11 +816,10 @@ export function command(g: Game, c: Call, action: "scan" | "close") {
     c.left += 6;
     if (c.chase) {
       c.chase.resume = {
-        point: movingPoint(c.chase, g.clock),
+        frac: chaseFrac(c.chase, g.clock),
         time: g.clock,
-        segment: Number(g.clock >= c.chase.windows[0]),
       };
-      c.chase.windows = c.chase.windows.map((t) => (t > g.clock ? t + 6 : t));
+      c.chase.end += 6;
     }
   } else return false;
   g.ops.charges--;
@@ -951,6 +950,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     title: brief(c)[0],
     id: c.id,
     site: c.site,
+    pos: c.chase?.spot,
     seed: g.seed,
     ball,
     crew: c.team.slice(),
@@ -997,8 +997,6 @@ export function tick(g: Game) {
     if (g.state !== "Live") return;
     if (c.crossing) c.crossing = Math.max(0, c.crossing - 0.05);
     c.left -= 0.05;
-    if (c.phase === "Open" && c.chase && g.clock >= c.chase.windows[0])
-      c.chase.pick = 1;
     if (c.left > 1e-6) continue;
     switch (c.phase) {
       case "Open":

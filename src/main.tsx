@@ -3,6 +3,7 @@ import { slot, syncVault } from "./vault";
 import { Crew, Victory, Honors, PairButton } from "./Awards";
 import { cheer, backupLine, injuryLine, clutchLine } from "./radio";
 import { LinkMap, Plan, Commands, Guide } from "./Tactics";
+import { movingPoint } from "./crossed";
 import { available, deployment, brief } from "./game";
 import { Logo, Login, Dashboard, iconsByStat } from "./Terminal";
 import { Roster, Summary, Reveal } from "./Roster";
@@ -301,11 +302,7 @@ function Radar({
   );
 }
 function Motion({ c, offset }: { c: Call; offset: number }) {
-  const p = Math.min(
-      1,
-      (c.total - c.left + offset) /
-        (c.phase === "Outbound" ? (c.chase?.ride ?? c.total) : c.total),
-    ),
+  const p = Math.min(1, (c.total - c.left + offset) / c.total),
     blue = c.phase === "Outbound";
   return (
     <>
@@ -515,14 +512,6 @@ function App({ save: s }: { save: Save }) {
   function quick(c: Call, i: number) {
     if (i < 0 || modal) return;
     if (g.state === "Ready") g.state = "Live";
-    if (
-      c.phase === "Open" &&
-      c.chase?.pick === 0 &&
-      available(g, c, i) &&
-      !deployment(g, c, [i]).valid &&
-      deployment(g, c, [i], 1).valid
-    )
-      c.chase.pick = 1;
     const sent = c.phase === "Open" ? send(g, c.id, [i]) : reinforce(g, c, i);
     if (sent) {
       if (c.support === i) backupLine(i);
@@ -617,7 +606,12 @@ function App({ save: s }: { save: Save }) {
     acc.current += delta * (call ? 0.25 : speed);
     if (acc.current < 50) {
       if (
-        g.calls.some((c) => c.phase === "Returning" || c.phase === "Outbound")
+        g.calls.some(
+          (c) =>
+            c.phase === "Returning" ||
+            c.phase === "Outbound" ||
+            (c.phase === "Open" && c.chase),
+        )
       )
         paint();
       return;
@@ -794,7 +788,7 @@ function App({ save: s }: { save: Save }) {
         chosen.length &&
         !(
           e.target instanceof HTMLButtonElement &&
-          e.target.closest(".windows,.commandBox,.chainText,.pairAction")
+          e.target.closest(".commandBox,.chainText,.pairAction")
         )
       ) {
         e.preventDefault();
@@ -994,7 +988,7 @@ function App({ save: s }: { save: Save }) {
                       ? "offset"
                       : "")
                   }
-                  style={place(project(sites[r.site]))}
+                  style={place(project(r.pos ?? sites[r.site]))}
                   onClick={() => view(r)}
                 >
                   ✓ Completed
@@ -1030,11 +1024,18 @@ function App({ save: s }: { save: Save }) {
                       ? [Zap, TrainFront, CloudRain][c.type % 3]
                       : icons[c.type]
                     : RadioTower;
+              const liveClock =
+                g.clock + (live && !paused ? acc.current / 1000 : 0);
+              const markerPos = c.chase
+                ? c.phase === "Open" || c.phase === "Outbound"
+                  ? movingPoint(c.chase, liveClock)
+                  : (c.chase.spot ?? movingPoint(c.chase, g.clock))
+                : sites[c.site];
               return (
                 <React.Fragment key={c.id}>
                   {c.phase !== "Returning" && (
                     <button
-                      style={place(project(sites[c.site]))}
+                      style={place(project(markerPos))}
                       className={
                         "marker " +
                         (c.linked ? "linked " : "") +
@@ -1042,7 +1043,7 @@ function App({ save: s }: { save: Save }) {
                           ? "dropzone "
                           : "") +
                         (drop === c.id ? "over " : "") +
-                        (project(sites[c.site])[1] > 590 ? "up " : "") +
+                        (project(markerPos)[1] > 590 ? "up " : "") +
                         (c.phase === "Open" || c.phase === "Decision"
                           ? ""
                           : "sent ") +
@@ -1090,9 +1091,7 @@ function App({ save: s }: { save: Save }) {
                               (c.chase
                                 ? { 1: "Courier", 3: "Express", 7: "Getaway" }[
                                     c.type
-                                  ] +
-                                  " · " +
-                                  (c.chase.pick ? "B" : "A")
+                                  ]
                                 : "") ||
                               (c.phase === "Decision"
                                 ? "Decision"

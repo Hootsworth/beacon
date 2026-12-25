@@ -5,7 +5,6 @@ import {
   tick,
   send,
   command,
-  intercept,
   target,
   deployment,
   restTime,
@@ -102,32 +101,36 @@ test("threat carries until a heist is stopped", () => {
     }
   }
 });
-test("commands, moving target continuity and redirect budget survive save", () => {
+test("commands, moving target continuity and intercept survive save", () => {
   const g = live(),
     c = g.calls[1],
     m = c.chase!;
+  const startPos = movingPoint(m, g.clock);
   for (let i = 0; i < 40; i++) tick(g);
-  const p = movingPoint(m, g.clock),
+  const p = movingPoint(m, g.clock);
+  expect(p).not.toEqual(startPos);
+  const endBefore = m.end,
     eta = deployment(g, c, [1]).eta;
   expect(command(g, c, "scan")).toBe(true);
   expect(command(g, c, "scan")).toBe(false);
   expect(command(g, c, "close")).toBe(true);
-  expect(movingPoint(m, g.clock)).toEqual(p);
+  expect(movingPoint(m, g.clock)[0]).toBeCloseTo(p[0], 6);
+  expect(movingPoint(m, g.clock)[1]).toBeCloseTo(p[1], 6);
+  expect(m.end).toBeCloseTo(endBefore + 6);
   expect(g.ops.charges).toBe(0);
   expect(command(g, g.calls[0], "close")).toBe(false);
   expect(deployment(g, g.calls[0], [1]).delayed).toBe(false);
   expect(eta).toBeGreaterThan(0);
+  const plan = deployment(g, c, [1]);
   expect(send(g, c.id, [1])).toBe(true);
-  tick(g);
-  const origin = at(c),
-    mob = target(g, c)[2];
-  expect(intercept(g, c, 1)).toBe(true);
-  expect(c.route[0]).toEqual(origin);
-  expect(target(g, c)[2]).toBe(mob - 2);
+  expect(c.chase?.spot).toEqual(plan.spot);
+  expect(c.left).toBeCloseTo(plan.eta);
   const r: Game = JSON.parse(JSON.stringify(g));
   upgrade(r);
-  expect(intercept(r, r.calls[1], 0)).toBe(false);
   expect(r.ops.charges).toBe(0);
+  expect(r.calls[1].chase?.spot).toEqual(plan.spot);
+  while (r.calls[1].phase === "Outbound") tick(r);
+  expect(r.calls[1].phase).toBe("Working");
 });
 test("closure adds three seconds to a ground response", () => {
   const g = live(),
@@ -136,12 +139,20 @@ test("closure adds three seconds to a ground response", () => {
   command(g, c, "close");
   expect(deployment(g, c, [0]).eta).toBeCloseTo(eta + 3);
 });
-test("late closure cannot reopen a passed intercept", () => {
+test("legacy chase save with windows migrates via upgrade", () => {
   const g = live(),
-    c = g.calls[1],
-    m = c.chase!;
-  while (g.clock < m.windows[0]) tick(g);
-  expect(m.pick).toBe(1);
-  command(g, c, "close");
-  expect(intercept(g, c, 0)).toBe(false);
+    c = g.calls[1];
+  const raw = JSON.parse(JSON.stringify(g));
+  raw.calls[1].chase = {
+    path: c.chase!.path,
+    start: 0,
+    windows: [12, 30],
+    pick: 1,
+    redirected: false,
+  };
+  upgrade(raw);
+  expect(raw.calls[1].chase.end).toBe(30);
+  expect(movingPoint(raw.calls[1].chase, 15)).toEqual(
+    movingPoint({ ...raw.calls[1].chase, resume: undefined }, 15),
+  );
 });

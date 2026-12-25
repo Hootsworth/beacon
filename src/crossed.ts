@@ -62,11 +62,11 @@ export const chains = [
 export type Chase = {
   path: Point[];
   start: number;
-  windows: number[];
-  pick: number;
-  redirected: boolean;
-  ride?: number;
-  resume?: { point: Point; time: number; segment: number };
+  end: number;
+  spot?: Point;
+  spotFrac?: number;
+  meet?: number;
+  resume?: { frac: number; time: number };
 };
 export function operations(threat = 0, round = 0) {
   return {
@@ -122,19 +122,25 @@ export function chasePath([x, y]: Point, clock: number, left: number): Chase {
       [x + 2 * dx, y + dy * 1.55],
     ],
     start: clock,
-    windows: [clock + left * 0.43, clock + left],
-    pick: 0,
-    redirected: false,
+    end: clock + left,
   };
 }
+export function chaseFrac(m: Chase, clock: number): number {
+  const end =
+    m.end ?? (m as { windows?: number[] }).windows?.[1] ?? m.start + 1;
+  const fromFrac = m.resume?.frac ?? 0;
+  const fromTime = m.resume?.time ?? m.start;
+  if (m.meet !== undefined && m.spotFrac !== undefined) {
+    const span = m.meet - fromTime;
+    const t = span <= 0 ? 1 : Math.min(1, Math.max(0, (clock - fromTime) / span));
+    return fromFrac + (m.spotFrac - fromFrac) * t;
+  }
+  const span = end - fromTime;
+  const t = span <= 0 ? 1 : Math.min(1, Math.max(0, (clock - fromTime) / span));
+  return fromFrac + (1 - fromFrac) * t;
+}
 export function movingPoint(m: Chase, clock: number): Point {
-  const k = clock < m.windows[0] ? 0 : 1,
-    resume = m.resume?.segment === k ? m.resume : undefined,
-    start = resume?.time ?? (k ? m.windows[0] : m.start);
-  const t = Math.min(1, Math.max(0, (clock - start) / (m.windows[k] - start)));
-  return (resume?.point ?? m.path[k]).map(
-    (v, i) => v + (m.path[k + 1][i] - v) * t,
-  ) as Point;
+  return along(m.path, chaseFrac(m, clock));
 }
 // Interpolate in the same projected coordinates that the map uses.
 export function along(route: Point[], fraction: number): Point {
@@ -154,6 +160,5 @@ export function along(route: Point[], fraction: number): Point {
   return route[route.length - 1];
 }
 export function at(c: Call, offset = 0) {
-  const time = c.phase === "Outbound" ? (c.chase?.ride ?? c.total) : c.total;
-  return along(c.route, Math.min(1, (c.total - c.left + offset) / time));
+  return along(c.route, Math.min(1, (c.total - c.left + offset) / c.total));
 }

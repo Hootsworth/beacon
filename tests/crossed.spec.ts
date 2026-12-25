@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("linked briefing, commands and pursuit redirect", async ({
+test("linked briefing, commands and moving target dispatch", async ({
   page: p,
   browserName,
 }) => {
@@ -13,16 +13,15 @@ test("linked briefing, commands and pursuit redirect", async ({
   await expect(p.locator(".chainText")).toContainText("Dock fire");
   await p.keyboard.press("Escape");
   await p.getByTitle("Skyline pursuit", { exact: true }).click();
+  await expect(p.locator(".windows")).toHaveCount(0);
   await p.keyboard.press("1");
   await expect(p.locator(".routeCard")).toContainText("ETA");
   await p.screenshot({ path: "test-results/" + browserName + "-courier.png" });
   await p.keyboard.press("Enter");
-  await p.getByTitle("Skyline pursuit", { exact: true }).click();
-  await p.locator(".windows button").last().click();
-  await expect(p.locator(".windows")).toContainText("Route locked");
   await p.reload();
   await expect(p.locator(".opsBar")).toContainText("1/2");
-  await expect(
-    p.locator(".marker").filter({ hasText: "Courier · B" }),
-  ).toBeVisible();
+  const courier = p.locator(".marker").filter({ hasText: "Courier" });
+  await expect(courier).toBeVisible();
+  await expect(courier).not.toContainText("· A");
+  await expect(courier).not.toContainText("· B");
 });
