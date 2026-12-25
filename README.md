@@ -2,7 +2,7 @@
 
 **Run a superhero response team in Mistral Bay.** Eight heroes are on duty. A fire has trapped dockworkers, a ferry has gone dark, and a courier is escaping across the rooftops. Who do you send first?
 
-[Field manual](docs/Field-Manual.md) · [Development roadmap](docs/Replayability.md) · [Report a bug](https://github.com/Hootsworth/beacon/issues)
+**[Play Beacon](https://beacon-one-psi.vercel.app)** · [Field manual](docs/Field-Manual.md) · [Development roadmap](docs/Replayability.md) · [Report a bug](https://github.com/Hootsworth/beacon/issues)
 
 ![Mistral Bay with linked emergencies, a courier route and eight active heroes](docs/Crossed-Lines.png)
 

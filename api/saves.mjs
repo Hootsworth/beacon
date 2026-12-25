@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
-import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
+import {
+  get,
+  put,
+  head,
+  del,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from "@vercel/blob";
 
 const pathFor = (code) =>
   "saves/" + createHash("sha256").update(code).digest("hex") + ".json";
@@ -54,6 +61,11 @@ export default async function saves(req, res) {
       await del(path);
       return res.json({ deleted: true });
     }
+    // Read the storage API's write validator before checking the game revision.
+    // A concurrent write during either read must invalidate the upload.
+    const etag = method === "PUT" ? (await head(path)).etag : undefined;
+    if (method === "PUT" && !etag)
+      return fail(503, "Save validator unavailable.");
     let current;
     if (method !== "POST") {
       current = await get(path, { access: "private", useCache: false });
@@ -61,7 +73,7 @@ export default async function saves(req, res) {
       const saved = await new Response(current.stream).json();
       if (method === "GET") return res.json(saved);
       if (saved.revision !== req.body?.base)
-        return fail(409, "Cloud progress changed. Sync again to compare.");
+        return fail(409, "Newer revision found. Sync again to compare.");
     }
     if (!req.headers["content-type"]?.startsWith("application/json"))
       return fail(415, "Expected JSON.");
@@ -93,12 +105,14 @@ export default async function saves(req, res) {
       access: "private",
       addRandomSuffix: false,
       contentType: "application/json",
-      ...(current ? { ifMatch: current.blob.etag, allowOverwrite: true } : {}),
+      ...(current ? { ifMatch: etag, allowOverwrite: true } : {}),
     });
     return res
       .status(current ? 200 : 201)
       .json(current ? { updated: true } : { code });
   } catch (e) {
+    if (e instanceof BlobNotFoundError)
+      return fail(404, "Recovery code not found.");
     if (e instanceof BlobPreconditionFailedError)
       return fail(409, "Cloud progress changed. Sync again to compare.");
     return fail(
