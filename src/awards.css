@@ -1,0 +1,405 @@
+.dialog:has(.success),
+.dialog:has(.honors) {
+  width: min(880px, 92vw);
+  padding: 1.2em;
+  text-align: center;
+  background: linear-gradient(125deg, #09252a, #0f3336 65%, #0c242b);
+  border: 1px solid #d4aa66;
+  box-shadow:
+    inset 0 0 0 5px #091d23,
+    0 22px 70px #000a;
+}
+.dialog:has(.honors) {
+  max-height: 94vh;
+}
+.dialog:has(.honors) > button {
+  margin: 0.48em 0.14em;
+  padding: 0.7em 1em;
+}
+.dialog:has(.honors) .summary {
+  border-top: 1px solid #538077;
+  margin-top: 0.6em;
+  padding: 0.2em 0.6em;
+  text-align: left;
+}
+.dialog:has(.honors) .summary h3 {
+  margin: 0.55em 0;
+}
+.dialog:has(.honors) .gold {
+  color: #122931;
+}
+.result.success {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+}
+.success .evidence {
+  padding: 0.5em;
+}
+.success .verdict {
+  padding: 0.3em 0.6em;
+}
+.winBanner,
+.honors {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 60%, #397973 0, transparent 68%),
+    repeating-conic-gradient(
+      from 5deg at 50% 80%,
+      #214d50 0 8deg,
+      #193d42 8deg 16deg
+    );
+  border: 1px solid #dcb571;
+  padding: 1em;
+}
+.winBanner:before,
+.honors:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#001a25aa 1px, transparent 1.5px) 0 0/5px 5px;
+  mask-image: linear-gradient(
+    95deg,
+    black,
+    transparent 40%,
+    transparent 60%,
+    black
+  );
+}
+.winBanner:after,
+.honors:not(.afterAction):after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 38%,
+    #ffffcf44 50%,
+    transparent 62%
+  );
+  transform: translateX(130%);
+  animation: awardGleam 0.9s 0.45s backwards;
+}
+.awardTag,
+.earned,
+.ranks,
+.winBanner h3,
+.tally,
+.honor,
+.pairRow,
+.feat,
+.stances {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+}
+.awardTag {
+  font:
+    700 0.76em "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffda8e;
+}
+.awardTag svg {
+  width: 1.45em;
+  height: 1.45em;
+}
+.winBanner h3,
+.honors h2 {
+  font-size: clamp(32px, 6.4vh, 72px);
+  text-transform: uppercase;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  margin: 0.12em 0;
+  padding: 0;
+  color: #fff2cd;
+  text-shadow:
+    0 0.07em #091c24,
+    0 0.1em #091c24;
+  animation: stamp 0.35s both;
+}
+.winBanner h3 svg {
+  width: 0.8em;
+  height: 0.8em;
+  color: #8afad8;
+}
+.ranks {
+  color: #ffc156;
+  margin: 0.6em auto 0.85em;
+}
+.ranks svg {
+  width: 1.7em;
+  height: 1.7em;
+  animation: stamp 0.28s backwards;
+  filter: drop-shadow(0 3px #09202a);
+}
+.ranks svg:nth-child(2) {
+  width: 2.2em;
+  height: 2.2em;
+}
+.honor {
+  gap: 0.45em;
+  margin: 1em auto 0.6em;
+  max-width: 43em;
+}
+.honor > div {
+  position: relative;
+  flex: 1;
+  max-width: 7em;
+  transform: skew(-5deg);
+  border: 1px solid #f0d5a1;
+  box-shadow: 3px 4px #001923;
+  animation: salute 0.48s backwards;
+}
+.honor .face {
+  aspect-ratio: 1;
+  display: block;
+}
+.honor b,
+.honor strong {
+  display: block;
+  background: #f5e2bb;
+  color: #132329;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 0.86em;
+  line-height: 1.45;
+}
+.honor .champion {
+  border: 2px solid #ffc040;
+  box-shadow: 0 0 14px #ffc14f80;
+}
+.champion b,
+.honor strong {
+  background: #ffbf45;
+}
+.honor strong {
+  position: absolute;
+  top: -1.05em;
+  left: -2px;
+  right: -2px;
+}
+.prize,
+.earned {
+  color: #ffdc91;
+  font-weight: 700;
+}
+.earned {
+  padding: 0.35em;
+  background: #082429b3;
+  margin-top: 0.4em;
+}
+.tally {
+  margin: 1em auto 0;
+  background: #061c24c9;
+  padding: 0.65em 0.25em;
+  text-transform: uppercase;
+  color: #a3e2d7;
+  font-size: 0.86em;
+  letter-spacing: 0.06em;
+}
+.tally div {
+  flex: 1;
+  border-right: 1px solid #467070;
+}
+.tally div:last-child {
+  border: none;
+}
+.tally strong {
+  display: block;
+  color: #fff2d5;
+  font-size: 1.9em;
+  line-height: 1;
+}
+.afterAction {
+  filter: saturate(0.45);
+  background: #102d34;
+}
+.afterAction * {
+  animation: none !important;
+}
+.success .verdict > p {
+  margin: 0.55em auto;
+  line-height: 1.25;
+}
+.success .comic .pose {
+  width: 18%;
+}
+.success .comic {
+  font-size: 0.84em;
+}
+.result:not(.success) .verdict {
+  margin-top: 0.6em;
+}
+.pairAction {
+  border-left: 4px solid #dda33e;
+  background: #ffca6052;
+  padding: 0.45em 0.65em;
+  margin: 0.4em 0;
+  font-size: 0.94em;
+}
+.pairAction button {
+  width: 100%;
+  background: #145652;
+  color: white;
+  margin: 0.35em auto;
+  padding: 0.38em;
+}
+.pairAction svg,
+.sheet5 svg {
+  vertical-align: middle;
+}
+.feat {
+  justify-content: space-between;
+  font-size: 0.9em;
+  padding: 0.2em 0.35em;
+}
+.feat span {
+  flex: 1;
+}
+.feat progress {
+  width: 20%;
+  accent-color: #1c7772;
+}
+.stances {
+  margin: 0.45em auto;
+}
+.stances button {
+  flex: 1;
+  font-size: 0.78em;
+  padding: 0.45em 0.25em;
+  background: #25494c;
+  color: #fff1d6;
+}
+.stances button[aria-pressed="true"] {
+  background: #ffc257;
+  color: #132c31;
+}
+.sheet5 p,
+.pairRow {
+  font-size: 0.84em;
+  line-height: 1.15;
+  margin: 0.4em auto;
+}
+.pairRow {
+  gap: 0.65em;
+  padding: 0.4em;
+  background: #cbb88735;
+}
+.pairRow .face {
+  flex: none;
+  width: 3em;
+  height: 3em;
+  border: 1px solid #15343a;
+}
+.pairRow div {
+  flex: 1;
+}
+.pairRow strong {
+  color: #13665d;
+}
+.gilded .face {
+  filter: sepia(0.5) saturate(1.55) contrast(1.15);
+  box-shadow:
+    inset 0 0 0 3px #ffc14a,
+    inset 0 -18px 28px #ffba4199;
+}
+.gilded {
+  outline: 2px solid #ffbd45;
+}
+@keyframes salute {
+  0% {
+    opacity: 0;
+    transform: translateY(25%) skew(-5deg);
+  }
+  65% {
+    transform: translateY(-6%) skew(-5deg);
+  }
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.45) rotate(-4deg);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+}
+@keyframes awardGleam {
+  from {
+    transform: translateX(-130%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .honors *,
+  .winBanner *,
+  .honors:after,
+  .winBanner:after {
+    animation: none !important;
+  }
+}
+.reduced .honors *,
+.reduced .winBanner *,
+.reduced .honors:after,
+.reduced .winBanner:after {
+  animation: none !important;
+}
+.dialog:has(.fieldReport) {
+  width: min(880px, 92vw);
+  padding: 1.2em;
+  border: 1px solid #d4aa66;
+}
+.result.fieldReport {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+}
+.fieldReport .evidence {
+  padding: 0.5em;
+}
+.fieldReport .verdict {
+  padding: 0.3em 0.6em;
+  margin: 0;
+}
+.awaiting {
+  border: 1px solid #468383;
+  padding: 1.4em 0.5em;
+  background: #061f28;
+}
+.awaiting progress {
+  display: block;
+  margin: 1em auto;
+  accent-color: #ffbe4a;
+}
+.dialog .success .verdict button.comic {
+  color: #132931;
+  background: linear-gradient(110deg, #ffc95d, #f9ebcb);
+  border: 1px solid #ffcf60;
+  padding: 0.15em 0.5em;
+  margin: 0.3em auto;
+}
+.dialog .success .verdict button.comic:hover {
+  background: #ffdc83;
+}
+.sheet5 .stances button[aria-pressed="true"] {
+  background: #ffc257;
+  color: #132c31;
+  box-shadow: inset 0 -3px #a25f18;
+}
+.sheet5 .stances button {
+  padding: 0.45em 0.15em;
+}
+.sheet5 .feat {
+  padding: 0.32em 0.55em;
+}
+.sheet5 .feat progress {
+  margin: 0;
+}

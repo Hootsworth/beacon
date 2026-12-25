@@ -1,0 +1,106 @@
+import type { Call, Game, Hero } from "./game";
+import { roles, extraction } from "./agency";
+
+export const bondKey = (a: number, b: number) =>
+  [Math.min(a, b), Math.max(a, b)].join("-");
+export const moves = {
+  flyby: ["Skywatch", "Reveal the nearest other open call’s entire target."],
+  guard: [
+    "Guardian",
+    "Prevent new injuries and clear one existing injury on return.",
+  ],
+  relay: ["Second wind", "Cut this crew’s recovery by five seconds."],
+  supply: ["Supply drop", "Recover one medical kit on success."],
+};
+export type Move = keyof typeof moves;
+export function technique(a: number, b: number): Move {
+  const pair = [roles[a], roles[b]];
+  if (pair.includes("Medic") && pair.includes("Vanguard")) return "guard";
+  if (pair.includes("Scout")) return "flyby";
+  if (pair.includes("Responder") || pair.includes("Negotiator")) return "relay";
+  return "supply";
+}
+export function partner(g: Game, team: number[]) {
+  if (team.length !== 2) return;
+  const [a, b] = team,
+    key = bondKey(a, b);
+  return {
+    key,
+    move: technique(a, b),
+    wins: g.bonds[key] ?? 0,
+    used: g.spentPairs.includes(key),
+  };
+}
+export function otherSite(g: Game, c: Call, sites: number[][]) {
+  const [x, y] = sites[c.site];
+  const distance = (v: Call) =>
+    Math.hypot(sites[v.site][0] - x, sites[v.site][1] - y);
+  return g.calls
+    .filter((v) => v !== c && v.phase === "Open" && !v.mapped)
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+const tasks: Record<string, string[]> = {
+  Scout: [
+    "Win a scanned or mapped call",
+    "Secure a linked site",
+    "Solve an intellect-led call",
+  ],
+  Vanguard: [
+    "Complete an extraction",
+    "Win a combat or vigor call",
+    "Win with backup",
+  ],
+  Responder: [
+    "Catch a moving target",
+    "Win on a field diversion",
+    "Win as backup",
+  ],
+  Medic: ["Win as backup", "Save a linked site", "Win an extraction"],
+  Negotiator: [
+    "Solve a charisma-led call",
+    "Secure a linked site",
+    "Win with a partner",
+  ],
+};
+export const feats = (id: number) =>
+  tasks[roles[id]].map((label, i) =>
+    id === 7 && i === 0 ? "Intercept with ≤3s to spare" : label,
+  );
+export const medals = (h: Hero) => (h.feats ?? []).filter((x) => x >= 3).length;
+export function mastery(h: Hero, c: Call, goal: number[]) {
+  const top = Math.max(...goal),
+    link = !!c.linked,
+    assist = c.support === h.id;
+  const checks: Record<string, boolean[]> = {
+    Scout: [c.scan !== undefined || !!c.mapped, link, goal[4] === top],
+    Vanguard: [
+      extraction(c),
+      Math.max(goal[0], goal[1]) === top,
+      c.support !== undefined,
+    ],
+    Responder: [
+      !!c.chase && (h.id !== 7 || (c.margin ?? Infinity) <= 3),
+      c.relay === h.id,
+      assist,
+    ],
+    Medic: [assist, link, extraction(c)],
+    Negotiator: [goal[3] === top, link, c.team.length >= 2],
+  };
+  const progress = (h.feats ??= [0, 0, 0]),
+    unlocks: string[] = [];
+  checks[roles[h.id]].forEach((pass, i) => {
+    if (pass && progress[i] < 3 && ++progress[i] === 3)
+      unlocks.push(feats(h.id)[i]);
+  });
+  return unlocks;
+}
+export function travelFactor(g: Game, ids: number[]) {
+  const jet = g.heroes[7];
+  const slipstream = ids.length > 1 && ids.includes(7) && jet.feats?.[0] === 3;
+  const pace = ids.some((i) => g.heroes[i].pace === 2)
+    ? 1.15
+    : ids.some((i) => g.heroes[i].pace === 1)
+      ? 0.85
+      : 1;
+  return pace * (slipstream ? 0.85 : 1);
+}

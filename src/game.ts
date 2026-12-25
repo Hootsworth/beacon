@@ -1,0 +1,1289 @@
+import {
+  partner,
+  bondKey,
+  otherSite,
+  mastery,
+  technique,
+  moves,
+  travelFactor,
+  medals,
+  type Move,
+} from "./partners";
+import {
+  operations,
+  chains,
+  notice,
+  road,
+  chasePath,
+  movingPoint,
+  at,
+  type Chase,
+} from "./crossed";
+import { agency, shift, modifier, record } from "./agency";
+import { landing, inside } from "./ball";
+export const names =
+  "Lux Rumble Veil Alloy Pulse Solstice Sentry Jet Geode Nimbus Grove Vixen Argent Surge Echo Cinder".split(
+    " ",
+  );
+export const skills = ["Combat", "Vigor", "Mobility", "Charisma", "Intellect"];
+export const powers = [
+  "Spectrum",
+  "Iron fist",
+  "Ghost step",
+  "Overdrive",
+  "Triage",
+  "Rally",
+  "Recon",
+  "Slipstream",
+  "Quartz skin",
+  "Jetstream",
+  "Renewal",
+  "Ambush",
+  "Wiretap",
+  "Surge field",
+  "Chorus",
+  "Afterburn",
+];
+const traits = [4, 0, 2, 1, 5, 3, 4, 6, 1, 6, 5, 0, 4, 2, 3, 6];
+export function trait(i: number) {
+  return (
+    [
+      ...skills.map((s) => "+1 " + s),
+      "Team rests twice as fast",
+      "Direct flight",
+    ][traits[i]] + (traits[i] === 4 ? " • Reveals targets" : "")
+  );
+}
+const base = [
+  "22536",
+  "65221",
+  "31554",
+  "56113",
+  "14246",
+  "23364",
+  "43415",
+  "32533",
+  "46123",
+  "32623",
+  "25343",
+  "62332",
+  "41326",
+  "35521",
+  "12266",
+  "64222",
+];
+export type Mode = "Career" | "Endless" | "Roguelike";
+export type Point = [number, number];
+export const hq: Point = [0, 0];
+export const sites: Point[] = [
+  [-3, -2],
+  [3, 0],
+  [-2, 2],
+  [1, -3],
+  [1, 2],
+  [-1, -3],
+  [4, 2],
+  [-4, 0],
+  [2, -1],
+  [0, 3],
+  [-2, -1],
+  [2, 3],
+];
+export const districts = [
+  "West Quay",
+  "Arc Plaza",
+  "Southbank",
+  "North Station",
+  "Mercy Hospital",
+  "Kingscourt",
+  "Beacon Yards",
+  "Pier Nine",
+  "East Market",
+  "Waterworks",
+  "Civic Hall",
+  "Portside",
+];
+export const incidents = [
+  [
+    "Dock fire",
+    "A welding torch ignited the dry dock. Two workers are trapped under a beam.",
+    "Lift the beam|Reach the crew before the roof gives way",
+    "26312",
+  ],
+  [
+    "Skyline pursuit",
+    "A courier with stolen medical supplies is jumping between rooftops.",
+    "Close the gap|Intercept without a fight",
+    "41532",
+  ],
+  [
+    "Signal lost",
+    "The last ferry went dark. The radio keeps playing the same three notes.",
+    "Decode the signal|Calm the passengers",
+    "12246",
+  ],
+  [
+    "Runaway express",
+    "A train is racing toward a closed platform. Its brakes are locked.",
+    "Board the train|Override the controls",
+    "22515",
+  ],
+  [
+    "Crowd crush",
+    "A false alarm has sent hundreds toward a single locked exit.",
+    "Direct the crowd|Hold the gate open",
+    "14262",
+  ],
+  [
+    "Rogue drones",
+    "Delivery drones are dropping parcels onto traffic. Their controller is nearby.",
+    "Track the controller|Disable the swarm",
+    "52315",
+  ],
+  [
+    "Crane collapse",
+    "A steel boom hangs over a busy intersection. Cars are still passing beneath it.",
+    "Support the load|Clear the street",
+    "35232",
+  ],
+  [
+    "Night raid",
+    "A masked crew is emptying the customs warehouse. Their boat is waiting.",
+    "Stop the raiders|Block the getaway",
+    "63411",
+  ],
+  [
+    "Hostage call",
+    "A nervous thief has barricaded the shop. The owner is still inside.",
+    "Negotiate a release|Disarm the thief",
+    "42252",
+  ],
+  [
+    "Valve failure",
+    "Floodwater is rising in a service tunnel. Someone must shut the right valve.",
+    "Resist the current|Read the pressure gauges",
+    "15215",
+  ],
+  [
+    "Double agent",
+    "Two identical officials are giving conflicting evacuation orders.",
+    "Spot the impostor|Restore public trust",
+    "11155",
+  ],
+  [
+    "Falling star",
+    "A meteor fragment is shedding sparks over the harbour.",
+    "Intercept in midair|Absorb the impact",
+    "25512",
+  ],
+  [
+    "Grid failure",
+    "A surge has cut power to the hospital. The backup battery is draining fast.",
+    "Isolate the fault|Carry a new transformer into place",
+    "27517",
+  ],
+  [
+    "Tunnel shock",
+    "A tremor has cracked the station roof. Two trains are heading straight for the terminal.",
+    "Reach the signal tower|Reset the emergency brakes",
+    "32726",
+  ],
+  [
+    "Reservoir breach",
+    "The city main has ruptured. Floodwater is rushing into the drinking water supply.",
+    "Brace the spillway|Redirect the current",
+    "28416",
+  ],
+  [
+    "Emergency power",
+    "The grid is down. A field generator at this site is the last hope for the intensive care unit.",
+    "Lift the generator|Synchronise the feed",
+    "36318",
+  ],
+  [
+    "Platform rescue",
+    "The brakes failed. Evacuate passengers through the maintenance exit before the train hits.",
+    "Keep people calm|Clear the platform fast",
+    "23672",
+  ],
+  [
+    "Last clean line",
+    "The main is contaminated. A manual bypass here can save the water supply.",
+    "Force open the old gate|Seal the exposed pipe",
+    "67214",
+  ],
+];
+export type Hero = {
+  id: number;
+  stats: number[];
+  xp: number;
+  level: number;
+  points: number;
+  train: number;
+  tier?: number;
+  gear?: number;
+  wins: number;
+  rest: number;
+  injury?: number;
+  feats?: number[];
+  pace?: number;
+  variant?: boolean;
+};
+export type Call = {
+  id: number;
+  site: number;
+  type: number;
+  left: number;
+  scan?: number;
+  closed?: boolean;
+  relay?: number;
+  chase?: Chase;
+  margin?: number;
+  move?: Move;
+  mapped?: boolean;
+  brief?: string[];
+  special?: "Recovery" | "Heist" | "Bonus";
+  linked?: boolean;
+  extraction?: boolean;
+  phase: "Open" | "Outbound" | "Working" | "Decision" | "Returning";
+  team: number[];
+  total: number;
+  route: Point[];
+  critical: string;
+  rescue: boolean;
+  recruit: number;
+  odds: number;
+  extra?: number;
+  complication?: string;
+  goal?: number[];
+  supportDuration?: number;
+  supportRoute?: Point[];
+  support?: number;
+  crossing?: number;
+};
+export type Report = {
+  title: string;
+  id?: number;
+  site?: number;
+  ball?: Point;
+  seed?: number;
+  crew?: number[];
+  ok: boolean;
+  odds: number;
+  team: number[];
+  target: number[];
+  note: string;
+  revealed?: number[];
+  injured?: number;
+  clutch?: boolean;
+  earned?: string[];
+};
+export const heroes = (): Hero[] =>
+  base.map((v, id) => ({
+    id,
+    stats: [...v].map(Number),
+    xp: 0,
+    level: 1,
+    points: 0,
+    train: 0,
+    tier: 0,
+    gear: 0,
+    wins: 0,
+    rest: 0,
+  }));
+export function fresh(mode: Mode = "Career", seed = Date.now() >>> 0) {
+  return {
+    mode,
+    seed,
+    ops: operations(),
+    agency: agency(),
+    heroes: heroes(),
+    owned: [0, 1, 2, 3, 4, 5, 6, 7],
+    line: [0, 1, 2, 3, 4, 5, 6, 7],
+    spentPairs: [] as string[],
+    bonds: {} as Record<string, number>,
+    trust: sites.map(() => 50),
+    kits: 2,
+    weather: 0,
+    money: 0,
+    rankXP: 0,
+    season: 1,
+    day: 1,
+    rep: 80,
+    score: 0,
+    streak: 0,
+    clock: 0,
+    next: 10,
+    serial: 0,
+    calls: [] as Call[],
+    log: [] as Report[],
+    results: [] as Report[],
+    state: "Ready" as "Ready" | "Live" | "Break" | "Won" | "Lost",
+    boost: [] as number[],
+    choices: [] as number[],
+    saved: 0,
+    completed: 0,
+    missed: 0,
+    tip: "",
+  };
+}
+export type Game = ReturnType<typeof fresh>;
+function rand(g: Game) {
+  g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0;
+  return g.seed / 4294967296;
+}
+function pick(g: Game, list: number[]) {
+  return list[Math.floor(rand(g) * list.length)];
+}
+export const finale = (g: Game) => g.mode === "Roguelike" && g.day === 7;
+export const length = (g: Game) => (finale(g) ? 105 : 120);
+export const rank = (g: Game) => 1 + Math.floor(g.rankXP / 6);
+export const mod = (g: Game) => (g.mode === "Career" ? (g.season - 1) % 4 : 0);
+export const mods = [
+  "Standard operations",
+  "Crime wave · more calls",
+  "Storm · longer trips",
+  "Relief fund · double pay",
+];
+export function start(mode: Mode, career?: Game, seed?: number) {
+  const g = fresh(mode, seed);
+  if (mode === "Endless" && career) {
+    g.heroes = structuredClone(career.heroes);
+    g.bonds = { ...career.bonds };
+    g.trust = career.trust.slice();
+    g.heroes.forEach((h) => (h.rest = 0));
+    g.owned = career.owned.slice();
+    g.line = career.line.slice();
+  }
+  if (mode === "Roguelike") {
+    const pool = names.map((_, i) => i);
+    g.line = Array.from(
+      { length: 8 },
+      () => pool.splice(Math.floor(rand(g) * pool.length), 1)[0],
+    );
+    g.owned = g.line.slice();
+  }
+  setup(g);
+  return g;
+}
+export const vital = ["Hospital", "Transit hub", "Water supply"];
+export function setup(g: Game) {
+  g.spentPairs = [];
+  g.ops = operations(g.ops.threat);
+  g.clock = 0;
+  g.agency.shift = shift();
+  g.agency.drills = g.agency.rooms[1];
+  g.kits = 2 + g.agency.rooms[0];
+  g.weather = (g.day + g.season - 2) % 4;
+  g.completed = g.missed = g.saved = 0;
+  g.next = 11;
+  g.state = "Ready";
+  g.calls = [];
+  g.results = [];
+  g.tip = "";
+  g.heroes.forEach((h) => (h.rest = 0));
+  if (finale(g)) [4, 3, 9].forEach((s, i) => spawn(g, s, 12 + i, vital[i]));
+  else {
+    const kind = (g.day + g.season - 2) % chains.length;
+    const pair = chains[kind];
+    spawn(g, pair.sites[0], pair.types[0]);
+    const [site, type] = [
+      [1, 1],
+      [7, 7],
+      [5, 3],
+    ][kind];
+    spawn(g, site, type);
+    const pursuit = g.calls[1];
+    pursuit.chase ??= chasePath(sites[site], g.clock, pursuit.left);
+    if (type === 7)
+      pursuit.brief = [
+        "Getaway van",
+        "The customs raiders are speeding along the quay. Cut them off before the next junction.",
+        "Block the van|Stop the crew",
+        "52421",
+      ];
+    spawn(g, pair.sites[1], pair.types[1]);
+    linkPair(g, kind, g.calls[0], g.calls[2]);
+  }
+}
+export function spawn(
+  g: Game,
+  site: number,
+  type: number,
+  critical = "",
+  rescue = false,
+) {
+  const recruit =
+    g.mode === "Career" && g.day % 3 === 0 && g.clock === 0 && !g.calls.length
+      ? ([0, 1, 2]
+          .map((k) => 11 + ((g.agency.turn + k) % 3))
+          .find(
+            (i) =>
+              !g.owned.includes(i) &&
+              g.agency.chain[i - 11] < (i === 13 ? 1 : 2),
+          ) ?? -1)
+      : -1;
+  if (recruit >= 0) g.agency.turn = (recruit - 10) % 3;
+  const left = critical
+    ? rescue
+      ? 24
+      : 36 + g.calls.length * 8
+    : Math.max(16, 33 + (g.calls.length % 3) * 5 - g.day * 0.6);
+  const deadline = left + (critical ? 0 : trustSeconds(g, site));
+  g.calls.push({
+    site,
+    type,
+    critical,
+    rescue,
+    chase:
+      type === 1 && !critical && !g.calls.some((v) => v.chase)
+        ? chasePath(sites[site], g.clock, deadline)
+        : undefined,
+    id: ++g.serial,
+    left: deadline,
+    total: deadline,
+    phase: "Open",
+    team: [],
+    route: [],
+    recruit,
+    odds: 0,
+  });
+}
+export const slots = (c: Call) =>
+  c.critical
+    ? 3
+    : c.linked || c.special || c.chase
+      ? 2
+      : c.type % 4 === 3
+        ? 1
+        : 2;
+export function target(g: Game, c: Call) {
+  if (c.goal) return c.goal;
+  const scale =
+    1 +
+    Math.min(
+      0.45,
+      (g.day - 1) * 0.022 +
+        (g.season - 1) * 0.03 +
+        (g.mode === "Endless" ? g.clock / 1100 : 0),
+    );
+  return [...brief(c)[3]].map((n, j) =>
+    Math.min(
+      10,
+      Math.round(+n * scale) +
+        (c.extra === j ? 2 : 0) -
+        (c.chase?.pick === 1 && j === 2 ? 2 : 0),
+    ),
+  );
+}
+export const scout = (g: Game, ids: number[]) =>
+  (g.weather !== 2 ||
+    ids.some(
+      (i) =>
+        g.heroes[i].train === 1 &&
+        (g.heroes[i].tier ?? 0) >= 2 &&
+        traits[i] === 4,
+    )) &&
+  ids.some((i) => traits[i] === 4 && g.heroes[i].wins);
+export function stats(g: Game, ids: number[], c?: Call) {
+  if (!ids.length) return [0, 0, 0, 0, 0];
+  // Include the proposed backup in the same modifiers as a deployed team.
+  const reinforced =
+    c?.support !== undefined ||
+    !!(c && canSupport(c) && ids.length > c.team.length);
+  return skills.map((_, j) =>
+    Math.min(
+      10,
+      Math.max(
+        1,
+        ids.reduce(
+          (s, i) =>
+            s +
+            Math.max(1, g.heroes[i].stats[j] - Number(!!g.heroes[i].injury)) +
+            modifier(g.heroes[i], j, reinforced, c) +
+            Number(g.heroes[i].wins > 0 && traits[i] === j),
+          0,
+        ) +
+          g.boost.filter((v) => v === j).length -
+          Number(g.weather === 3 && j === 1),
+      ),
+    ),
+  );
+}
+// Each adjacent pair of radar axes spans a triangle. Split crossing edges at their intersection.
+export function coverage(a: number[], b: number[]) {
+  let sum = 0,
+    area = 0;
+  b.forEach((x, i) => {
+    const k = (i + 1) % 5,
+      y = b[k],
+      u = a[i],
+      v = a[k];
+    area += x * y;
+    if ((u - x) * (v - y) >= 0) sum += Math.min(x * y, u * v);
+    else {
+      const t = (v * (x - u)) / (v * x - u * y);
+      sum += Math.min(u, x) * y * t + Math.min(v, y) * x * (1 - t);
+    }
+  });
+  return sum / area;
+}
+export function upgrade(g: Game) {
+  if (!g.ops) {
+    g.ops = operations();
+    for (const c of g.calls)
+      if (c.type === 1 && c.phase === "Open" && c.left > 10)
+        c.chase = chasePath(sites[c.site], g.clock, c.left);
+    if (
+      g.state === "Ready" &&
+      g.calls.length === 3 &&
+      g.calls[0].site === 0 &&
+      g.calls[2].site === 2 &&
+      !finale(g)
+    )
+      linkPair(g, 0, g.calls[0], g.calls[2]);
+  }
+  g.spentPairs ??= [];
+  g.ops.outcomes ??= [];
+  g.agency ??= agency();
+  g.heroes.forEach((h) => {
+    h.tier ??= h.train ? 1 : 0;
+    h.gear ??= 0;
+  });
+  g.trust ??= sites.map(() => 50);
+  g.kits ??= 2;
+  g.weather ??= 0;
+  g.bonds ??= {};
+  return g;
+}
+export const conditions = ["Clear", "Thunderstorm", "Dense fog", "Heatwave"];
+export const effects = [
+  "Normal travel",
+  "+35% travel • flight grounded",
+  "+20% travel • advanced scouts only",
+  "−1 vigor • 4s longer rest",
+];
+export const trustSeconds = (g: Game, site: number) =>
+  Math.trunc((g.trust[site] - 50) / 10);
+
+export function chemistry(g: Game, i: number, j: number) {
+  return Math.min(
+    12,
+    (j === (i ^ 1) ? 5 : 0) + (g.bonds[bondKey(i, j)] ?? 0) * 2,
+  );
+}
+export function synergy(g: Game, ids: number[]) {
+  return Math.max(
+    0,
+    ...ids.flatMap((i, k) => ids.slice(k + 1).map((j) => chemistry(g, i, j))),
+  );
+}
+export function treat(g: Game, i: number) {
+  const h = g.heroes[i];
+  if (!h?.injury || !g.kits || busy(g, i)) return false;
+  g.kits--;
+  h.injury = 0;
+  h.rest = 0;
+  return true;
+}
+export const restTime = (g: Game, c: Call, i: number) =>
+  Math.max(
+    1,
+    (c.team.some((i) => traits[i] === 5 && g.heroes[i].wins) ? 5 : 10) +
+      (g.weather === 3 ? 4 : 0) +
+      (g.heroes[i].gear === 1 ? 3 : 0) +
+      (c.relay === i ? 5 : 0) +
+      (g.heroes[i].pace === 1 ? 3 : g.heroes[i].pace === 2 ? -3 : 0) -
+      (c.move === "relay" ? 5 : 0),
+  );
+export function readyIn(g: Game, i: number) {
+  const c = busy(g, i);
+  if (!c) return g.heroes[i].rest;
+  return (
+    c.left +
+    (c.phase === "Returning"
+      ? 0
+      : travel(g, {
+          ...c,
+          phase: "Returning",
+          route: routeFor(g, destination(c), c.team).reverse(),
+        })) +
+    (c.phase === "Outbound" ? 6 : 0) +
+    restTime(g, c, i)
+  );
+}
+export const canSupport = (c: Call) =>
+  ["Outbound", "Working", "Decision"].includes(c.phase) &&
+  c.team.length < 3 &&
+  c.support === undefined;
+export function reinforce(g: Game, c: Call, i: number) {
+  if (
+    g.state !== "Live" ||
+    !g.calls.includes(c) ||
+    !canSupport(c) ||
+    !g.line.includes(i) ||
+    busy(g, i) ||
+    g.heroes[i].rest
+  )
+    return false;
+  c.team.push(i);
+  c.support = i;
+  c.supportRoute = routeFor(g, destination(c), [i]);
+  c.crossing = travel(g, { ...c, route: c.supportRoute, team: [i] });
+  if (c.phase === "Outbound") c.crossing = Math.max(c.left, c.crossing);
+  c.supportDuration = c.crossing;
+  if (c.phase === "Working" || c.phase === "Decision")
+    c.left = c.total = Math.max(c.left, c.crossing + 2);
+  c.odds = chance(g, c, c.team);
+  return true;
+}
+export function chance(g: Game, c: Call, ids: number[]) {
+  const bonus =
+    (ids.some((i) => g.heroes[i].train === 1)
+      ? ids.some((i) => g.heroes[i].train === 1 && g.heroes[i].tier === 3)
+        ? 10
+        : 6
+      : 0) + (c.move ? 0 : synergy(g, ids));
+  return Math.min(
+    100,
+    Math.round(coverage(stats(g, ids, c), target(g, c)) * 100) + bonus,
+  );
+}
+export const busy = (g: Game, i: number) =>
+  g.calls.find((c) => c.team.includes(i));
+export function send(g: Game, id: number, team: number[], usePair = false) {
+  const c = g.calls.find((v) => v.id === id);
+  if (
+    g.state !== "Live" ||
+    !c ||
+    c.phase !== "Open" ||
+    !team.length ||
+    team.length > slots(c) ||
+    new Set(team).size !== team.length ||
+    team.some((i) => !available(g, c, i)) ||
+    (team.length > 1 && team.some((i) => busy(g, i)))
+  )
+    return false;
+  const plan = deployment(g, c, team);
+  if (!plan.valid) return false;
+  if (usePair) {
+    const pair = partner(g, team);
+    if (!pair || pair.wins < 5 || pair.used) return false;
+    if (pair.move === "flyby") {
+      const other = otherSite(g, c, sites);
+      if (!other) return false;
+      other.mapped = true;
+      notice(g, "Skywatch · " + brief(other)[0] + " mapped");
+    }
+    c.move = pair.move;
+    g.spentPairs.push(pair.key);
+  }
+  const returning = busy(g, team[0]);
+  if (returning) {
+    c.relay = team[0];
+    returning.team = returning.team.filter((i) => i !== team[0]);
+    if (!returning.team.length) g.calls.splice(g.calls.indexOf(returning), 1);
+  }
+  c.team = team.slice();
+  c.goal = target(g, c);
+  c.odds = chance(g, c, team);
+  c.phase = "Outbound";
+  setRoute(c, plan);
+  return true;
+}
+function routeFor(
+  g: Game,
+  end: Point,
+  ids: number[],
+  start: Point = hq,
+): Point[] {
+  const [x, y] = end;
+  const fly =
+    g.weather !== 1 && ids.some((i) => traits[i] === 6 && g.heroes[i].wins);
+  return fly
+    ? [start, end]
+    : [
+        start,
+        [start[0] + 0.5, start[1] + 0.5],
+        [x + 0.5, start[1] + 0.5],
+        [x + 0.5, y + 0.5],
+        end,
+      ];
+}
+export const destination = (c: Call) =>
+  c.chase ? c.chase.path[c.chase.pick + 1] : sites[c.site];
+function travel(g: Game, c: Call) {
+  const [x, y] = destination(c),
+    [u, v] = c.phase === "Returning" ? hq : (c.route[0] ?? hq);
+  return (
+    (3 + (Math.abs(x - u) + Math.abs(y - v)) * 0.95) *
+      (c.route.length === 2 ? 0.58 : 1) *
+      (mod(g) === 2 ? 1.3 : 1) *
+      [1, 1.35, 1.2, 1][g.weather] *
+      (c.team.some((i) => g.heroes[i].train === 2) ? 0.7 : 1) *
+      (1 - stats(g, c.team, c)[2] * 0.038) *
+      travelFactor(g, c.team) *
+      (g.ops.shortcut ? 0.75 : 1) +
+    (road(g, c.route, sites) ? 3 : 0)
+  );
+}
+export function available(g: Game, c: Call, i: number) {
+  const job = busy(g, i);
+  return (
+    g.line.includes(i) &&
+    !g.heroes[i].rest &&
+    (!job ||
+      (c.phase === "Open" && job.phase === "Returning" && job.relay !== i))
+  );
+}
+export function deployment(
+  g: Game,
+  c: Call,
+  team: number[],
+  pick = c.chase?.pick ?? 0,
+  from?: Point,
+) {
+  const job = busy(g, team[0]);
+  const start = from ?? (job?.phase === "Returning" ? at(job) : hq);
+  const temp = {
+    ...c,
+    team,
+    chase: c.chase ? { ...c.chase, pick } : undefined,
+  };
+  temp.route = routeFor(g, destination(temp), team, start);
+  const eta = travel(g, temp);
+  const wait = c.chase ? c.chase.windows[pick] - g.clock : eta;
+  return {
+    route: temp.route,
+    eta,
+    wait,
+    valid: eta <= wait + 1e-6,
+    delayed: road(g, temp.route, sites),
+  };
+}
+function setRoute(c: Call, plan: ReturnType<typeof deployment>) {
+  c.route = plan.route;
+  c.total = c.left = plan.wait;
+  if (c.chase) {
+    c.chase.ride = plan.eta;
+    c.margin = plan.wait - plan.eta;
+  }
+}
+export function intercept(g: Game, c: Call, pick: number) {
+  const m = c.chase;
+  if (
+    g.state !== "Live" ||
+    !g.calls.includes(c) ||
+    !m ||
+    ![0, 1].includes(pick) ||
+    m.windows[pick] <= g.clock ||
+    pick === m.pick
+  )
+    return false;
+  if (c.phase === "Open") {
+    m.pick = pick;
+    return true;
+  }
+  if (c.phase !== "Outbound" || m.redirected || c.support !== undefined)
+    return false;
+  const plan = deployment(g, c, c.team, pick, at(c));
+  if (!plan.valid) return false;
+  m.pick = pick;
+  m.redirected = true;
+  c.goal = undefined;
+  c.goal = target(g, c);
+  c.odds = chance(g, c, c.team);
+  setRoute(c, plan);
+  return true;
+}
+export function command(g: Game, c: Call, action: "scan" | "close") {
+  if (
+    g.state !== "Live" ||
+    !g.calls.includes(c) ||
+    c.phase !== "Open" ||
+    g.ops.charges < 1
+  )
+    return false;
+  if (action === "scan") {
+    if (c.scan !== undefined) return false;
+    const a = target(g, c);
+    c.scan = a.indexOf(Math.max(...a));
+  } else if (action === "close") {
+    if (g.ops.closures.includes(c.site)) return false;
+    g.ops.closures.push(c.site);
+    c.closed = true;
+    c.total += 6;
+    c.left += 6;
+    if (c.chase) {
+      c.chase.resume = {
+        point: movingPoint(c.chase, g.clock),
+        time: g.clock,
+        segment: Number(g.clock >= c.chase.windows[0]),
+      };
+      c.chase.windows = c.chase.windows.map((t) => (t > g.clock ? t + 6 : t));
+    }
+  } else return false;
+  g.ops.charges--;
+  return true;
+}
+export function decide(g: Game, c: Call, j: number) {
+  if (c.phase === "Decision" && !c.crossing && g.calls.includes(c))
+    resolve(
+      g,
+      c,
+      stats(g, c.team, c)[j] >= target(g, c)[j],
+      skills[j] + " check • needed " + target(g, c)[j],
+    );
+}
+function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
+  const team = stats(g, c.team, c);
+  const previous = g.trust[c.site];
+  g.trust[c.site] = Math.max(0, Math.min(100, previous + (ok ? 6 : -10)));
+  const delta = g.trust[c.site] - previous;
+  g.agency.shift.trust[c.site] += delta;
+  let injured: number | undefined;
+  const earned: string[] = [];
+  const additions: string[] = [],
+    revealed: number[] = [];
+  if (delta)
+    additions.push(
+      districts[c.site] + " trust " + (delta > 0 ? "+" : "") + delta,
+    );
+  if (ok) {
+    if (c.move === "supply") {
+      g.kits++;
+      additions.push("Supply drop +1 kit");
+    }
+    const old = synergy(g, c.team);
+    c.team.forEach((i, k) =>
+      c.team.slice(k + 1).forEach((j) => {
+        const key = bondKey(i, j);
+        g.bonds[key] = (g.bonds[key] ?? 0) + 1;
+        if (g.bonds[key] === 5)
+          earned.push(
+            names[i] +
+              " + " +
+              names[j] +
+              " · " +
+              moves[technique(i, j)][0] +
+              " unlocked",
+          );
+      }),
+    );
+    if (synergy(g, c.team) > old)
+      additions.push("Chemistry +" + synergy(g, c.team) + "% next call");
+    g.completed++;
+    g.score += slots(c) * 100;
+    g.streak = 0;
+    g.rep = Math.min(100, g.rep + 4);
+    if (c.critical) g.saved++;
+    if (g.mode === "Career") {
+      g.money += mod(g) === 3 ? 200 : 100;
+      g.agency.shift.pay += mod(g) === 3 ? 200 : 100;
+      g.rankXP++;
+      if (c.recruit >= 0) {
+        const steps = ++g.agency.chain[c.recruit - 11];
+        additions.push(
+          names[c.recruit] +
+            (steps > 1 || c.recruit === 13
+              ? " • interview available"
+              : " • rescue 1/2"),
+        );
+      }
+    }
+    c.team.forEach((i) => {
+      const h = g.heroes[i];
+      let n = medals(h);
+      for (const feat of mastery(h, c, target(g, c))) {
+        n++;
+        earned.push(
+          names[i] +
+            " · " +
+            feat +
+            " · " +
+            (n === 3
+              ? "Gold portrait"
+              : n === 2
+                ? "Recovery stance"
+                : "Sprint stance"),
+        );
+        if (n === 3) h.variant = true;
+        if (i === 7 && feat.startsWith("Intercept"))
+          earned.push("Slipstream · Jet’s team travels 15% faster");
+      }
+      if (++h.wins === 1) revealed.push(i);
+      if (++h.xp >= 3 && h.level < 31) {
+        h.xp = 0;
+        h.level++;
+        h.points++;
+        additions.push(names[i] + " level " + h.level);
+      }
+    });
+  } else {
+    if (c.move !== "guard" && c.team.length && rand(g) < 0.5) {
+      const h = g.heroes[pick(g, c.team)];
+      g.agency.shift.injuries++;
+      injured = h.id;
+      h.injury = 55;
+      additions.push(names[h.id] + " injured • −1 to each stat for 55s");
+    }
+    g.missed++;
+    g.rep = Math.max(0, g.rep - (g.mode === "Career" ? 6 : 10));
+    g.streak++;
+    if (c.critical && !c.rescue) {
+      const place = sites.findIndex(
+        (_, i) => !g.calls.some((v) => v.site === i),
+      );
+      spawn(g, place < 0 ? c.site : place, c.type + 3, c.critical, true);
+      additions.push("Emergency backup needed • " + c.critical);
+    }
+  }
+  if (c.move === "guard") {
+    const patient = c.team.find((i) => g.heroes[i].injury);
+    if (patient !== undefined) g.heroes[patient].injury = 0;
+    additions.push(
+      patient !== undefined ? names[patient] + " healed" : "Crew protected",
+    );
+  }
+  if (c.move) additions.push(moves[c.move][0]);
+  settleLink(g, c, ok, additions);
+  const report = {
+    title: brief(c)[0],
+    id: c.id,
+    site: c.site,
+    seed: g.seed,
+    ball,
+    crew: c.team.slice(),
+    earned,
+    injured,
+    clutch:
+      ok &&
+      c.team.length >= 2 &&
+      (c.odds <= 55 || (c.margin ?? Infinity) <= 3 || !!c.complication),
+    revealed,
+    ok,
+    team,
+    target: target(g, c),
+    odds: c.odds,
+    note: [note, ...additions].filter(Boolean).join(" · "),
+  };
+  record(g, c, report);
+  g.log = [report, ...g.log].slice(0, 30);
+  g.results = g.results.filter((r) => r.site !== c.site);
+  g.results.push(report);
+  if (!c.team.length) g.calls.splice(g.calls.indexOf(c), 1);
+  else {
+    c.phase = "Returning";
+    c.route = routeFor(g, destination(c), c.team).reverse();
+    c.total = c.left = travel(g, c);
+  }
+  if ((g.mode !== "Career" && !g.rep) || (!ok && c.rescue)) {
+    g.state = "Lost";
+    g.tip = c.rescue ? c.critical + " lost" : "Reputation exhausted";
+  }
+}
+export function tick(g: Game) {
+  if (g.state !== "Live") return;
+  const previousWeatherPeriod = Math.floor(g.clock / 40);
+  g.clock = Math.round((g.clock + 0.05) * 20) / 20;
+  g.heroes.forEach((h) => {
+    if (h.rest || busy(g, h.id)) g.agency.shift.rows[h.id].away += 0.05;
+    h.rest = Math.max(0, h.rest - 0.05);
+    if (h.injury) h.injury = Math.max(0, h.injury - 0.05);
+  });
+  if (Math.floor(g.clock / 40) > previousWeatherPeriod)
+    g.weather = (g.weather + 1) % 4;
+  for (const c of [...g.calls]) {
+    if (g.state !== "Live") return;
+    if (c.crossing) c.crossing = Math.max(0, c.crossing - 0.05);
+    c.left -= 0.05;
+    if (c.phase === "Open" && c.chase && g.clock >= c.chase.windows[0])
+      c.chase.pick = 1;
+    if (c.left > 1e-6) continue;
+    switch (c.phase) {
+      case "Open":
+        resolve(g, c, false, "Call expired");
+        break;
+      case "Outbound":
+        c.phase = "Working";
+        c.total = c.left = Math.max(6, (c.crossing ?? 0) + 1);
+        if (!c.critical && c.id % 5 !== 0 && rand(g) < 0.26) {
+          const complications = [
+            ["A second attacker appears", 0],
+            ["A stairwell collapses", 1],
+            ["The hazard spreads to nearby streets", 2],
+            ["Onlookers panic", 3],
+            ["Communications go dark", 4],
+          ] as const;
+          const [label, skill] =
+            complications[Math.floor(rand(g) * complications.length)];
+          c.extra = skill;
+          c.complication = label;
+          c.goal = undefined;
+          c.goal = target(g, c);
+          c.total = c.left = 15;
+        }
+        break;
+      case "Working": {
+        if (!c.critical && !c.linked && !c.special && c.id % 5 === 0) {
+          c.phase = "Decision";
+          c.total = c.left = 18;
+          break;
+        }
+        const help =
+          g.mode === "Career" && g.streak >= 2 && c.odds > 0 ? 10 : 0;
+        c.odds = chance(g, c, c.team);
+        const roll = rand(g) * 100;
+        const a = stats(g, c.team, c);
+        const ball = landing(a, target(g, c), roll < c.odds + help, g.seed);
+        resolve(g, c, inside(ball, a), c.complication ?? "", ball);
+        break;
+      }
+      case "Decision":
+        resolve(g, c, false, "Decision expired");
+        break;
+      case "Returning": {
+        c.team.forEach((i) => (g.heroes[i].rest = restTime(g, c, i)));
+        g.calls.splice(g.calls.indexOf(c), 1);
+      }
+    }
+  }
+  if (g.state !== "Live") return;
+  const endless = g.mode === "Endless";
+  if (endless && g.clock >= g.ops.nextPair && !g.ops.link) {
+    const k = (g.ops.round + 1) % chains.length,
+      p = chains[k];
+    if (p.sites.every((site) => !g.calls.some((c) => c.site === site))) {
+      p.sites.forEach((site, j) => spawn(g, site, p.types[j]));
+      linkPair(g, k, g.calls[g.calls.length - 2], g.calls[g.calls.length - 1]);
+      g.spentPairs = [];
+      g.ops.nextPair = g.clock + 120;
+      g.ops.charges = 2;
+      g.ops.closures = [];
+      g.ops.shortcut = false;
+    }
+  }
+  if (g.clock >= g.next && (endless || g.clock < length(g) - 20)) {
+    const free = sites
+      .map((_, i) => i)
+      .filter((i) => !g.calls.some((c) => c.site === i));
+    const clear = free.filter(
+      (site) => !g.results.some((r) => r.site === site),
+    );
+    if (free.length > Number(!!g.ops.link))
+      spawn(g, pick(g, clear.length ? clear : free), Math.floor(rand(g) * 12));
+    g.next =
+      g.clock +
+      (endless
+        ? Math.max(2, 12 - g.clock / 28)
+        : Math.max(
+            7,
+            15 -
+              g.day * 0.35 -
+              (mod(g) === 1 ? 3 : 0) -
+              Math.min(3, g.season - 1),
+          ));
+  }
+  if (
+    !endless &&
+    g.clock >= length(g) &&
+    !g.calls.some((c) => c.phase !== "Returning")
+  ) {
+    g.state = finale(g) ? (g.saved === 3 ? "Won" : "Lost") : "Break";
+    const pool = [0, 1, 2, 3, 4];
+    g.choices = [0, 1, 2].map(
+      () => pool.splice(Math.floor(rand(g) * pool.length), 1)[0],
+    );
+  }
+}
+export function advance(g: Game, boost?: number) {
+  if (g.state !== "Break") return;
+  if (g.mode === "Roguelike") {
+    if (boost === undefined || !g.choices.includes(boost)) return;
+    g.boost.push(boost);
+  }
+  if (++g.day > 15) {
+    g.day = 1;
+    g.season++;
+    g.agency.covered = [];
+    g.agency.rescued = g.agency.recovered = 0;
+  }
+  setup(g);
+}
+
+export const brief = (c: Call) => c.brief ?? incidents[c.type];
+function linkPair(g: Game, kind: number, a: Call, b: Call) {
+  a.linked = b.linked = true;
+  g.ops.round = kind;
+  g.ops.outcomes = [];
+  g.ops.link = {
+    kind,
+    ids: [a.id, b.id],
+    sites: [a.site, b.site],
+    won: 0,
+    lost: 0,
+  };
+  if (kind === 1) {
+    a.brief = [
+      "Signals down",
+      "A lightning strike knocked out the station signals. Override the switch before two trains collide.",
+      "Reach the platform|Restore the signals",
+      "12316",
+    ];
+    b.brief = [
+      "Hospital blackout",
+      "The same strike knocked out intensive care. Stabilise the backup generator.",
+      "Check the circuits|Keep patients safe",
+      "13226",
+    ];
+  }
+}
+export function consequence(g: Game, c: Call) {
+  const l = g.ops.link;
+  if (!l || !l.ids.includes(c.id)) return "";
+  const j = l.ids.indexOf(c.id);
+  if (l.lost)
+    return "A recovery call follows. Save this site to limit the damage.";
+  if (l.won) return "Finish the pair to open a shortcut and a bonus rescue.";
+  const other = g.calls.find((v) => v.id === l.ids[1 - j]);
+  return other?.phase === "Open"
+    ? "Resolve first → " +
+        districts[l.sites[1 - j]] +
+        " becomes " +
+        chains[l.kind].changes[j][0] +
+        "."
+    : c.phase === "Open"
+      ? "Commit now to keep this objective, or wait for the other team."
+      : "Both teams committed. Two wins unlock faster routes.";
+}
+function allowResponse(g: Game, c: Call) {
+  const soon = Math.min(
+    ...g.line.map((i) => readyIn(g, i) + deployment(g, c, [i]).eta),
+  );
+  c.total = c.left = Math.max(c.left, Math.ceil(soon) + 8);
+}
+function extraCall(
+  g: Game,
+  kind: NonNullable<Call["special"]>,
+  pair: number[],
+) {
+  const candidates = sites
+    .map((_, i) => i)
+    .filter((i) => !g.calls.some((v) => v.site === i));
+  const site =
+    candidates.find((i) => !g.results.some((r) => r.site === i)) ??
+    candidates[0];
+  if (site === undefined) return false;
+  const type = kind === "Heist" ? 7 : kind === "Recovery" ? 4 : 2;
+  spawn(g, site, type);
+  const c = g.calls[g.calls.length - 1];
+  c.special = kind;
+  const where = pair.map((i) => districts[i]).join(" and ");
+  const story =
+    kind === "Heist"
+      ? [
+          "Blackout heist",
+          "The Switchbacks used the chaos at " +
+            where +
+            " to raid a warehouse. Stop their getaway.",
+          "Cut off the escape|Disarm the thieves",
+          "65323",
+        ]
+      : kind === "Recovery"
+        ? [
+            "Emergency shelter",
+            "People fleeing " +
+              where +
+              " are crowding the shelter. Keep the exits clear.",
+            "Guide the crowd|Hold the gates",
+            "13252",
+          ]
+        : [
+            "Last ferry",
+            "With " +
+              where +
+              " secure, volunteers spotted one last stranded crew.",
+            "Locate the ferry|Bring the crew home",
+            "12234",
+          ];
+  c.brief = story;
+  c.left = 18;
+  allowResponse(g, c);
+  return true;
+}
+function settleLink(g: Game, c: Call, ok: boolean, notes: string[]) {
+  const ops = g.ops,
+    l = ops.link;
+  function say(message: string) {
+    notes.push(message);
+    notice(g, message);
+  }
+  if (c.special) {
+    if (ok) {
+      if (c.special === "Bonus") {
+        g.score += 250;
+        if (g.mode === "Career") {
+          g.money += 150;
+          g.agency.shift.pay += 150;
+        }
+      }
+      if (c.special === "Heist") ops.threat = 0;
+      if (c.special === "Recovery") ops.threat = Math.max(0, ops.threat - 1);
+      say(
+        c.special === "Bonus"
+          ? "+250 points" + (g.mode === "Career" ? " · +$150" : "")
+          : c.special === "Recovery"
+            ? "Shelter secured"
+            : "Heist stopped",
+      );
+    } else if (c.special === "Heist") {
+      ops.threat = 1;
+      say("The Switchbacks escaped");
+    }
+    return;
+  }
+  if (!l || !l.ids.includes(c.id)) return;
+  ops.outcomes.push({ site: c.site, ok });
+  if (ok) l.won++;
+  else {
+    l.lost++;
+    ops.threat = Math.min(3, ops.threat + 1);
+  }
+  const idx = l.ids.indexOf(c.id),
+    other = g.calls.find((v) => v.id === l.ids[1 - idx]);
+  if (l.won + l.lost === 1) {
+    if (other?.phase === "Open") {
+      if (ok) {
+        other.brief = chains[l.kind].changes[idx];
+        other.extraction = idx === 0 && l.kind !== 2;
+        say(districts[other.site] + " → " + brief(other)[0]);
+      } else say("Link broken · Protect " + districts[other.site]);
+      allowResponse(g, other);
+    } else
+      say(
+        ok
+          ? "First site secure · Second team in the field"
+          : "Link broken · Recovery pending",
+      );
+    return;
+  }
+  ops.link = undefined;
+  if (l.won === 2) {
+    ops.shortcut = true;
+    ops.threat = 0;
+    say(
+      "Shortcut unlocked · −25% travel" +
+        (extraCall(g, "Bonus", l.sites) ? " · Bonus rescue" : ""),
+    );
+  } else {
+    const heist = ops.threat >= 3;
+    const opened = extraCall(g, heist ? "Heist" : "Recovery", l.sites);
+    say(
+      opened
+        ? heist
+          ? "Switchbacks heist · Intercept the crew"
+          : "Link broken · Shelter needs help"
+        : "Link lost · All districts occupied",
+    );
+  }
+}

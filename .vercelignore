@@ -1,0 +1,10 @@
+recordings/
+docs/
+tests/
+test-results/
+playwright-report/
+.env*
+.git/
+node_modules/
+dist/
+*.log

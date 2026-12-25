@@ -1,0 +1,68 @@
+# Beacon field manual
+
+## Play locally
+
+Use Node and npm. Run `npm ci` on a fresh checkout, then `npm run build` and `npm run preview`. Open [the production preview](http://127.0.0.1:4173/). Run `npm run dev` for development. Each port has independent browser storage. Keep using the same address to continue your game.
+
+- Type any callsign and press Enter, or choose Continue as guest. This is a local operator label for this tab. No password is required. Logging out from the dashboard clears that label. The game save and optional cloud account are separate.
+- Pick Career, Endless or Roguelike on the dashboard. Click the Beacon button on the map to return to the dashboard. Live shifts pause while you are away. You can also open the roster, log, settings and saves directly from the dashboard.
+- Choose a marker to start immediately. Read the objectives and hover over a portrait for attributes. Click or press 1–8 to toggle team members. Press Enter to send or Escape to cancel. Matching partners add five percentage points.
+- The clock runs at quarter speed during selection. Space pauses between assignments. Menus and reports pause the clock. Return trips are yellow. A warning triangle requires a decision. A hero earns one XP on success, a power on the first success and a point every three successes.
+- Open Manage Team to train heroes, allocate points or recruit. Choose the eight active heroes between shifts. Earn a rank choice every six Career successes. Look for recruitment incidents every third shift. Paid hires cost $1,200.
+- Use the Career button to change mode. One side run can coexist with the Career save. Leaving a side run ends it. Endless starts from a copy of the current Career roster. Roguelike uses a fresh squad, six upgrade selections and a final shift with three threatened sites.
+- In Settings you can reduce motion, lock the lighting, enable subtitles, mute audio or adjust the voice and effects separately. Open the cloud icon to check offline readiness and view a backup. Finish the first load online before playing offline. The installed service worker caches the production build. Close old game tabs to activate an updated build.
+
+## Partners and celebrations
+
+[Mission report](Mission.png) · [Shift awards](Honors.png)
+
+Open **Manage team → Partners** to see each hero’s three feats and pairings. Each feat takes three successes. Sprint trades 15% faster travel for three more seconds of rest. Recovery does the opposite and wins out in a mixed crew. Earn both choices and a gold portrait by completing all three feats. Change stances between shifts. Jet also unlocks Slipstream after three successful interceptions with at most three seconds between the team's arrival and the target. Jet then cuts a shared trip by 15%.
+
+Every pair unlocks a technique after five joint wins. Existing joint wins count. Assign exactly two heroes to an open call and use the special send button under Objectives. Normal dispatch, including Enter, keeps the chemistry bonus. A technique replaces that bonus for one call and can be used once per pair per shift. Endless refreshes techniques with each new chain.
+
+| Partners | Move | Effect |
+| --- | --- | --- |
+| Medic and Vanguard | Guardian | Prevent injuries on this call and heal one existing injury when the team returns from the scene. |
+| Any Scout | Skywatch | Show the full target on the nearest other unmapped open call. |
+| Responder or Negotiator without a Scout | Second wind | Reduce crew recovery by five seconds, down to a minimum of one. |
+| Other pairings | Supply drop | Gain a kit on success. |
+
+Open **Completed** to watch the ball land and see the responding team, XP and new unlocks. A successful report plays the squad cheer. The shift screen awards one star for at least one success, two at 65% or better and three for a perfect shift. Lost runs get a quiet recap. Hero dialogue and Voice control the cheer. Six pairings have voiced exchanges from the existing radio library. Other clutch saves use written banter. Priority alerts interrupt chatter.
+
+## Crossed Lines
+
+[City map](Crossed-Lines.png) · [Linked briefing](Linked-Call.png)
+
+Start a shift and open either end of the cyan link. On the first shift, putting out the dock fire first turns the ferry call into a lifeboat launch. Restoring the ferry signal first gives the dock workers an evacuation route. Send both teams early to lock in both original objectives. Changes happen immediately even when reports sit unread.
+
+- **Secure both sites** to reduce new travel times by 25% and open a bonus rescue. Lost sites add a level of threat each. Rescue the shelter to remove one level. At three, stop the Switchbacks heist to clear the meter.
+- **Select a returning hero** marked Reroute to send them directly to another call. This is a solo diversion, once per trip, with five seconds of extra recovery. The route preview updates as they travel.
+- **Spend two commands** across the shift. Scan reveals a high requirement. Close buys six seconds on that call and adds three seconds to new ground routes through the district.
+- **Intercept a moving target** using its stationary pin. A is early. B requires two fewer Mobility points but keeps the team busy longer. Reopen an outbound pursuit for one redirect before sending backup.
+- **Inspect the command bar** for the field guide. The three chains rotate with shifts. Endless renews the chain once two minutes have passed and the next sites are free. The Roguelike finale keeps its critical-site objectives.
+
+## Operations update
+
+- Hover a ready hero during assignment for a dashed projection of the next lineup. Drag a card to an open marker to dispatch immediately, or to a team in the field to reinforce. One backup is allowed per incident, up to three heroes. Approximate countdowns include travel and rest.
+- Select **Completed** on the map to open the saved call. Unopened reports never stop the clock. Reviewing one pauses play. Ordinary checks use one saved probability roll. The ball bounces inside the radar and its centre settles inside gold on success, outside on failure. Decisions and expired calls have direct results. Replay recent incidents from the call log.
+- Successful teams build up to 12% chemistry. The best pair counts. Failed missions may injure one hero for 55 game seconds. Treat them in the roster after their return with one of two kits per shift.
+- Click the weather indicator to inspect district trust. Local outcomes change future deadlines. Weather changes every 40 game seconds. Storms ground flight, fog blocks scouting, and heat reduces vigor and increases recovery. Escalated calls gain a new objective and allow time to send backup.
+
+## Roster and agency
+
+Choose **Manage team** or press a number from 1 to 8 on the map. Inside the roster, the number keys select a portrait on the current strip. Arrow keys cycle through all sixteen heroes. Select **Reserves & recruits** to interview candidates or substitute a signed reserve. Escape closes the roster.
+
+- **Upgrade** previews each point on the gold graph. Confirm to spend points. Reset discards the pending allocation. The graph includes field modifiers while the controls show base stats.
+- **Powers** shows the effect of each icon on hover or keyboard focus. It unlocks a choice of training paths at one win. Improve the chosen path at three and six wins. Respec between shifts to switch paths. Training carries over to Endless and stays local to a Roguelike run.
+- **Info & gear** lets each hero equip one sidegrade. The harness helps only on calls marked Extraction and adds three seconds to the wearer's recovery. Injury reduces base stats first. Add gear, power and training modifiers, then apply run bonuses and weather. Team stats cap at ten. The best bond and Precision affect the success probability separately.
+- **Agency** spends Career earnings on extra kits, skill drills and weather forecasts. The two upgrade levels cost $500 and $1,000 per room. Spend drills before starting a shift. Season challenges unlock permanent cosmetics. Their equipped states stay on this device.
+- Vixen and Argent each require two successful special rescues. Surge requires one. Missed opportunities rotate back in. Passing on an eligible interview leaves the candidate available.
+- The shift report lists time unavailable, rescues, assists, XP and replays. Every successful crew member earns a rescue. Crew after the lead also earn an assist. Protected sites take priority for MVP, then wins, then assists. The latest 150 call records are kept for an Endless run.
+
+[Release checklist](Progression-and-polish.md)
+
+## Music and radio
+
+The Beacon wordmark on the map returns to the dashboard. The dashboard and map have separate original instrumental loops. Music fades behind dialogue. Change Music, Voice, Effects, Hero dialogue, Subtitles and Mute in Settings. Audio starts after interacting with the page. Hero dialogue plays on active picks and signed roster selections. Nimbus uses a written response with a radio chirp. The production offline cache includes the audio.
+
+[Proposed gameplay and progression updates](Replayability.md)

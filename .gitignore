@@ -1,0 +1,13 @@
+node_modules
+dist
+.env*
+!.env.example
+test-results
+playwright-report
+
+# Private production assets and local tooling
+recordings/
+.vercel/
+.DS_Store
+*.log
+.vercel

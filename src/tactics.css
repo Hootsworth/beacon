@@ -1,0 +1,180 @@
+.fieldLines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.fieldLines text {
+  fill: #fff3d7;
+  text-anchor: middle;
+  font: 700 20px "Barlow Condensed";
+  paint-order: stroke;
+  stroke: #07191e;
+  stroke-width: 4px;
+}
+.linkWire {
+  stroke: #8dffea;
+  stroke-width: 3.5;
+  stroke-dasharray: 12 9;
+  animation: wire 2s linear infinite;
+  filter: drop-shadow(0 1px 2px #081b20);
+}
+@keyframes wire {
+  to {
+    stroke-dashoffset: -42;
+  }
+}
+.opsBar,
+.incidentStrip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  border: 1px solid #558e87;
+  background: #062025f5;
+  font: 500 clamp(10px, 0.83vw, 16px) var(--mono);
+  color: #cfefdf;
+  gap: 1.4em;
+  padding: 0.65em 1em;
+  border-radius: 3px;
+}
+.opsBar {
+  bottom: 3%;
+}
+.incidentStrip {
+  top: 3%;
+  gap: 0.6em;
+  color: var(--aqua);
+  max-width: 39%;
+}
+.opsBar span,
+.chainText b,
+.commandBox b {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.opsBar svg,
+.opsBar b {
+  color: var(--gold);
+}
+.marker.linked em:before {
+  content: none;
+  color: var(--aqua);
+}
+.marker.linked span {
+  box-shadow:
+    0 0 0 3px #073634,
+    0 0 0 5px #7ef5d9;
+}
+.chainText,
+.routeCard,
+.windows,
+.commandBox:not(:empty) {
+  margin: 0.5em 0 0;
+  padding: 0.6em;
+  background: #dcd3b9;
+  display: grid;
+  gap: 0.3em;
+}
+.chainText {
+  background: #c3dbcd;
+  border-left: 3px solid #236258;
+}
+.chainText button,
+.windows button,
+.commandBox button {
+  background: #174444;
+  color: #fff4d7;
+  padding: 0.46em 0.5em;
+  font-size: 0.92em;
+  border-radius: 2px;
+}
+.windows button span {
+  margin-left: auto;
+}
+.windows button[aria-pressed="true"] {
+  background: #ffbe53;
+  color: #142726;
+  outline: 1px solid #976321;
+}
+.routeCard {
+  display: flex;
+  background: #0d3336;
+  color: #d1f5eb;
+  align-items: center;
+  gap: 0.45em;
+}
+.routeCard svg {
+  width: 43%;
+  height: 3.3em;
+  background: repeating-linear-gradient(
+    0deg,
+    #25555450 0 1px,
+    transparent 1px 8px
+  );
+}
+.routeCard b,
+.routeCard span {
+  display: block;
+}
+.routeCard span {
+  color: #ffce7a;
+  font-size: 0.9em;
+}
+.commandBox > div {
+  display: flex;
+  gap: 0.35em;
+}
+.commandBox button {
+  flex: auto;
+}
+.commandBox small {
+  font: 600 0.88em "Barlow Condensed";
+  text-transform: none;
+  letter-spacing: 0;
+}
+.commandBox strong {
+  color: #154340;
+}
+.card.relay .status {
+  background: #f5ba55 !important;
+  color: #0d3034;
+}
+.card.relay .face {
+  opacity: 0.85;
+}
+.brief article:not(.focus) .pad {
+  padding: 0.65em 0.8em;
+}
+.brief article:not(.focus) p {
+  font-size: 1em;
+  margin: 0.4em 0;
+  line-height: 1.25;
+}
+.brief article:not(.focus) {
+  scrollbar-width: thin;
+}
+.map .forecast {
+  top: 12%;
+}
+.marker.linked em svg {
+  vertical-align: middle;
+  margin-right: 3px;
+  color: #82ffe8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signalLight {
+    animation: lit 0.42s backwards;
+  }
+  @keyframes lit {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

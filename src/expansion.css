@@ -1,0 +1,451 @@
+.scrim:has(.dossier) {
+  background: radial-gradient(ellipse, #193838fa, #050f12fc);
+}
+.dossier {
+  width: min(92vw, 160vh);
+  height: 92vh;
+  display: grid;
+  grid-template-rows: 66% 8% 26%;
+  font-size: min(1.48vw, 2.6vh);
+}
+.files {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.1%;
+  min-height: 0;
+}
+.folder {
+  display: grid;
+  grid-template-rows: 10% 79% 11%;
+  min-height: 0;
+}
+.dossier nav,
+.confirm,
+.filebar,
+.switcher,
+.stat,
+.mix {
+  display: flex;
+  gap: 0.32em;
+}
+.dossier nav button {
+  flex: 1;
+  background: #15494a;
+  border: 1px solid #95bcb0;
+}
+.dossier nav .current,
+.dossier .selected {
+  outline: 2px solid var(--gold);
+  outline-offset: -1px;
+  color: var(--gold);
+}
+.paper,
+.files aside {
+  background: linear-gradient(125deg, #fff6de, #e8d7b9);
+  color: #142629;
+  border: 2px solid #a89577;
+  display: flex;
+  min-height: 0;
+  padding: 1.6%;
+  gap: 1%;
+}
+.files aside {
+  padding: 0;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dossier h4 {
+  margin: 0;
+  background: #31565b;
+  color: #fff3d8;
+  font-size: 1em;
+  letter-spacing: 0.07em;
+  padding: 0.48em 0.8em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.files aside > div {
+  margin: 0 0.9em 0.9em;
+  padding: 0.65em;
+  background: #122a3015;
+}
+.files aside p {
+  margin: 0.25em 0;
+}
+.files .radar {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.dossier progress,
+.goals progress {
+  display: block;
+  width: 100%;
+  height: 0.6em;
+  accent-color: #167570;
+}
+.identity {
+  position: relative;
+  width: 54%;
+  overflow: hidden;
+}
+.pose {
+  background: url(/poses.png) no-repeat;
+  background-size: 404% 404%;
+  aspect-ratio: 1;
+  display: block;
+}
+.identity .pose {
+  height: 100%;
+  max-width: 100%;
+  margin: auto;
+  mix-blend-mode: multiply;
+}
+.identity > div:last-child {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(transparent, #f9edd7 56%);
+  padding: 0.6em 0.5em 0.3em;
+  text-transform: uppercase;
+}
+.identity strong,
+.identity b {
+  display: block;
+  text-shadow: 1px 1px #fff4db;
+}
+.identity strong {
+  font-size: 2.65em;
+  line-height: 1;
+}
+.identity span {
+  display: inline-block;
+  border: 1px solid #97896c;
+  padding: 0.2em 0.5em;
+  margin-top: 0.35em;
+  font-size: 0.8em;
+}
+.sheet {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid #8c7758;
+  background: #fff4ddaa;
+  display: flex;
+  flex-direction: column;
+}
+.sheet > * {
+  flex-shrink: 0;
+}
+.sheet h4 {
+  background: #a4533a;
+}
+.sheet p,
+.sheet > b {
+  margin: 0.35em 0.65em;
+  font-size: 0.94em;
+}
+.stat {
+  align-items: center;
+  padding: 0 0.65em;
+  flex: 1;
+  border-bottom: 1px solid #5b4b3026;
+  text-transform: uppercase;
+}
+.stat b {
+  margin-left: auto;
+}
+.sheet button,
+.filebar button {
+  background: #e4cd9e;
+  border: 1px solid #a59166;
+  padding: 0.35em 0.6em;
+  color: #172427;
+}
+.sheet button:enabled:hover,
+.filebar button:hover,
+.sheet .equipped {
+  background: #145553;
+  color: white;
+}
+.sheet button:disabled {
+  opacity: 0.65;
+}
+.sheet button:focus-visible,
+.filebar button:focus-visible {
+  outline: 2px solid teal;
+  outline-offset: -3px;
+}
+.stat button {
+  padding: 0.2em;
+}
+.confirm button {
+  flex: 1;
+}
+.filebar {
+  align-items: center;
+  justify-content: center;
+  background: #d4b17f;
+  color: #172427;
+  gap: 1em;
+}
+.filebar select {
+  background: #16363a;
+  color: white;
+  padding: 0.25em;
+}
+.switcher {
+  align-items: center;
+  gap: 1.35em;
+  font-size: 0.85em;
+}
+.switcher span {
+  margin-left: auto;
+}
+.dossier .bench {
+  gap: 1vw;
+  margin: 0;
+}
+.dossier .bench button {
+  overflow: hidden;
+}
+.dossier .bench .face {
+  aspect-ratio: auto;
+}
+.dossier .bench b {
+  font-size: 1.17em;
+  color: #132226;
+  width: 100%;
+  background: var(--paper);
+  padding: 0.15em;
+}
+.dossier .selected b {
+  background: var(--gold);
+}
+.sheet .node {
+  width: 100%;
+  font-size: 0.87em;
+  justify-content: start;
+  text-align: left;
+  min-height: 2.4em;
+}
+.sheet > div + .node,
+.sheet > div + div:has(.node) {
+  margin-top: 0.5em;
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1em;
+  padding: 0.6em;
+  font-size: 0.88em;
+}
+.goals progress {
+  accent-color: var(--gold);
+  margin: 0.35em 0;
+}
+.summary table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.summary td,
+.summary th {
+  padding: 0.22em;
+  border-bottom: 1px solid var(--rim);
+}
+.summary select {
+  padding: 0.15em;
+}
+.summary h3 {
+  color: var(--gold);
+}
+.art {
+  background: url(/incidents.png) no-repeat;
+  background-size: 303% 606%;
+  position: relative;
+}
+.art span {
+  position: absolute;
+  right: 5%;
+  bottom: 4%;
+  border: 2px solid #171e23;
+  background: #ff983b;
+  color: #172427;
+  transform: rotate(-8deg);
+  padding: 0.4em;
+}
+.comic,
+.sheet .comic {
+  display: flex;
+  width: 100%;
+  background: repeating-conic-gradient(
+    from 0deg at 12% 60%,
+    #ffb33f 0deg 7deg,
+    #facc6a 8deg 12deg
+  );
+  color: #162931;
+  text-align: left;
+  margin: 0.3em 0;
+  font-size: 0.88em;
+  justify-content: start;
+  animation: pop 0.34s;
+}
+.comic .pose {
+  width: 26%;
+  mix-blend-mode: multiply;
+}
+.comic b {
+  display: block;
+  font-size: 1.55em;
+}
+.comic.still {
+  animation: none;
+}
+.card .face:after,
+.card .face:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  background-image: url(/faces.png);
+  opacity: 0;
+}
+.card .face:after {
+  animation: blink 6.7s steps(1) infinite;
+}
+.card .face:after {
+  animation-duration: var(--blink);
+  animation-delay: var(--delay);
+  clip-path: inset(19% 0 53%);
+}
+.scrim:has(.dossier) {
+  animation: none;
+}
+.sheet1,
+.sheet2,
+.sheet4 {
+  font-size: 0.9em;
+}
+.sheet1 > div:has(.node) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 0 0.25em;
+}
+.sheet1 .node {
+  padding: 0.23em;
+  min-height: 3.8em;
+  letter-spacing: 0.01em;
+}
+.sheet1 .node.equipped {
+  opacity: 1;
+}
+.sheet1 > button:last-child {
+  margin-top: auto;
+}
+.identity .pose {
+  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+}
+.dossier .bench button:hover {
+  border-color: var(--gold);
+}
+.dossier .bench button:focus-visible {
+  outline-offset: -4px;
+}
+.dossier .bench button .face {
+  background-size: 415% 408%;
+}
+.card.Busy .face:before,
+.card.picked .face:before {
+  clip-path: inset(22% 0 62%);
+  opacity: 0.7;
+}
+.card.Returning .face:before {
+  clip-path: inset(49% 0 20%);
+  opacity: 1;
+}
+.card.Resting .face:before {
+  opacity: 1;
+}
+@keyframes blink {
+  48%,
+  51% {
+    opacity: 0;
+  }
+  49% {
+    opacity: 1;
+  }
+}
+.framed .card {
+  border: 3px double gold;
+}
+.indigo .city {
+  filter: hue-rotate(55deg);
+}
+.mix {
+  align-items: center;
+  gap: 0.8em;
+  flex-wrap: wrap;
+}
+.mix label {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.caption,
+.forecast {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #07191ef5;
+  padding: 0.45em 1em;
+  pointer-events: none;
+}
+.caption {
+  bottom: 1%;
+}
+.forecast {
+  top: 1%;
+}
+.ambient,
+.lighting {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ambient .spark {
+  animation: pulse 2s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.reduced .moving,
+.reduced .card .face:after,
+.reduced .card .face:before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .moving,
+  .card .face:after,
+  .card .face:before {
+    display: none;
+  }
+}
+.lightweight .traffic path:nth-child(n + 9),
+.lightweight .ambient > g:nth-child(n + 14) ellipse,
+.lightweight .ambient > g:nth-child(n + 20) > path {
+  display: none;
+}
+.lightweight .ambient > g:nth-child(4) > g:nth-child(2n) {
+  display: none;
+}
+.lightweight .ambient .spark {
+  animation: none;
+  opacity: 0.5;
+}
+.lightweight .sky1 {
+  animation-duration: 1.3s;
+}

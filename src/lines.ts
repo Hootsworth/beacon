@@ -1,0 +1,18 @@
+export const replies = [
+  ["Eyes on grid!", "Light it up."],
+  ["Point me at it.", "I'll break through."],
+  ["They won't see me."],
+  ["Armor online.", "Shields up."],
+  ["Medic ready.", "Stay with me."],
+  ["Follow my lead.", "I've got this."],
+  ["Watching your back."],
+  ["Race you there.", "Already moving."],
+  ["Rock solid.", "I hold the line."],
+  ["Skies are clear.", "Taking flight."],
+  ["I'll patch them up.", "Let's get to work."],
+  ["Try to keep up."],
+  ["Signal locked.", "I'm listening."],
+  ["Here we go!", "Charging up!"],
+  ["Loud and clear.", "Say again!"],
+  ["Ignition ready."],
+];
