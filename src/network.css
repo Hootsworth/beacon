@@ -64,6 +64,20 @@ dialog.relayBoard {
   z-index: 4;
   color: var(--aqua);
 }
+.scopeTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.scopeTitle b {
+  font-size: 1em;
+  color: var(--aqua);
+}
+.scopeAbort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
 .scopeBar > button,
 .consoleBase small {
   justify-self: end;
@@ -330,27 +344,37 @@ dialog.relayBoard {
     transform: translate(-50%, -50%) translateZ(19px);
   }
 }
-.chip i,
-.chip b {
+.chipCube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.chipCube i,
+.chipCube b {
   position: absolute;
   inset: 0;
   background: linear-gradient(#064452, #15818a);
   border: 2px solid var(--glow);
   box-shadow: 0 0 10px var(--glow);
+  backface-visibility: visible;
 }
-.chip i:nth-child(1) {
+.chipCube i:nth-child(1) {
   transform: rotateX(90deg) translateZ(calc(var(--unit) * 0.42));
 }
-.chip i:nth-child(2) {
+.chipCube i:nth-child(2) {
   transform: rotateX(-90deg) translateZ(calc(var(--unit) * 0.42));
 }
-.chip i:nth-child(3) {
+.chipCube i:nth-child(3) {
   transform: rotateY(90deg) translateZ(calc(var(--unit) * 0.42));
 }
-.chip i:nth-child(4) {
+.chipCube i:nth-child(4) {
   transform: rotateY(-90deg) translateZ(calc(var(--unit) * 0.42));
 }
-.chip b {
+.chipCube i:nth-child(5) {
+  transform: rotateY(180deg) translateZ(calc(var(--unit) * 0.42));
+}
+.chipCube b {
   transform: translateZ(calc(var(--unit) * 0.42));
   background: radial-gradient(white 12%, var(--glow) 15%, #053c47 59%);
   border-color: white;
@@ -466,13 +490,16 @@ dialog.relayBoard {
 }
 /* Preserve a raised front face in WebKit, which flattens nested 3D layers in dialogs. */
 @supports (-webkit-nbsp-mode: space) {
-  .chip b {
+  .chipCube b {
     transform: translateY(-45%);
     box-shadow: 0 0 0.6em var(--glow);
   }
-  .chip i:nth-child(1) {
+  .chipCube i:nth-child(1) {
     transform: none;
     background: linear-gradient(#05333a, #11606e);
+  }
+  .chipCube i:nth-child(5) {
+    display: none;
   }
   .tile .hologram {
     bottom: 118%;

@@ -91,7 +91,7 @@
 }
 .pose {
   background: url(/poses.png) no-repeat;
-  background-size: 404% 404%;
+  background-size: 400% 400%;
   aspect-ratio: 1;
   display: block;
 }
@@ -99,7 +99,6 @@
   height: 100%;
   max-width: 100%;
   margin: auto;
-  mix-blend-mode: multiply;
 }
 .identity > div:last-child {
   position: absolute;
@@ -293,7 +292,6 @@
 }
 .comic .pose {
   width: 26%;
-  mix-blend-mode: multiply;
 }
 .comic b {
   display: block;
@@ -343,9 +341,6 @@
 }
 .sheet1 > button:last-child {
   margin-top: auto;
-}
-.identity .pose {
-  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
 }
 .dossier .bench button:hover {
   border-color: var(--gold);
@@ -418,6 +413,9 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+.ambient {
+  contain: layout style paint;
 }
 .ambient .spark {
   animation: pulse 2s infinite;

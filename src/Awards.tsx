@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Trophy,
   Award,
@@ -6,18 +7,29 @@ import {
   Star,
   Zap,
   Link2,
+  ChevronRight,
+  RotateCcw,
+  Flame,
+  Sparkles,
+  Lock,
 } from "lucide-react";
 import {
   names,
   sites,
   brief,
   chemistry,
+  advance,
+  retry,
   type Game,
   type Call,
   type Report,
+  type Mode,
 } from "./game";
 import { leaders, roles } from "./agency";
 import { moves, partner, otherSite, feats, medals } from "./partners";
+import { code } from "./season";
+import { Draft, ContractStatus } from "./Shift";
+import { Goals, Summary } from "./Roster";
 
 export const portrait = (id: number) => ({
   backgroundPosition:
@@ -34,7 +46,11 @@ export function Crew({ ids, mvp }: { ids: number[]; mvp?: number }) {
         >
           <span className="face" style={portrait(id)} />
           <b>{names[id]}</b>
-          {id === mvp && <strong>★ MVP</strong>}
+          {id === mvp && (
+            <strong>
+              <Star size={11} fill="currentColor" aria-hidden /> MVP
+            </strong>
+          )}
         </div>
       ))}
     </div>
@@ -113,7 +129,10 @@ export function Honors({ g }: { g: Game }) {
         {[
           [g.completed, "Resolved"],
           [g.missed, "Missed"],
-          [g.score, "Total points"],
+          [
+            g.mode === "Career" ? "$" + g.agency.shift.pay : g.score,
+            g.mode === "Career" ? "Earned" : "Score",
+          ],
           [g.agency.shift.injuries, "Injuries"],
         ].map(([n, k]) => (
           <div key={k}>
@@ -122,16 +141,140 @@ export function Honors({ g }: { g: Game }) {
           </div>
         ))}
       </div>
-      {g.tip && <p>{g.tip}</p>}
-      {g.agency.shift.reports
-        .flatMap((r) => r.earned ?? [])
-        .map((x, i) => (
-          <div key={i} className="earned">
-            <Award />
-            {x}
-          </div>
-        ))}
+      {g.tip && <p className="honorTip">{g.tip}</p>}
     </section>
+  );
+}
+export function ShiftComplete({
+  g,
+  panel,
+  commit,
+  change,
+  dashboard,
+  practice,
+  view,
+}: {
+  g: Game;
+  panel: (name: string) => void;
+  commit: () => void;
+  change: (m: Mode) => void;
+  dashboard: () => void;
+  practice: (v?: Game) => void;
+  view: (r: Report) => void;
+}) {
+  const [tab, setTab] = useState<"overview" | "crew">("overview");
+  const unlocks = Array.from(
+    new Set([
+      ...(g.seasonal.awards ?? []),
+      ...g.agency.shift.reports.flatMap((r) => r.earned ?? []),
+    ]),
+  );
+  const canReplay = g.agency.shift.reports.some((r) => r.time !== undefined);
+  const crewCount = leaders(g).filter((i) => {
+    const r = g.agency.shift.rows[i];
+    return g.line.includes(i) || r.wins > 0 || r.away > 0;
+  }).length;
+  return (
+    <div className="shiftComplete">
+      <Honors g={g} />
+      <div className="shiftTabs" role="tablist" aria-label="Shift summary">
+        <button
+          role="tab"
+          aria-selected={tab === "overview"}
+          onClick={() => setTab("overview")}
+        >
+          Overview
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === "crew"}
+          onClick={() => setTab("crew")}
+        >
+          Crew &amp; replays ({crewCount})
+        </button>
+      </div>
+      {tab === "overview" ? (
+        <div className="shiftOverview">
+          {(g.seasonal.signed >= 0 || g.seasonal.date || unlocks.length > 0) && (
+            <div className="shiftHighlights">
+              {g.seasonal.signed >= 0 && (
+                <span className="pillChip">
+                  <ContractStatus g={g} />
+                </span>
+              )}
+              {g.seasonal.date && (
+                <span className="pillChip">
+                  {g.state !== "Lost" && g.completed > g.missed
+                    ? "Daily cleared"
+                    : "Daily incomplete"}{" "}
+                  · {g.seasonal.date}
+                </span>
+              )}
+              {unlocks.map((x) => (
+                <span className="pillChip goldChip" key={x}>
+                  <Award size={13} /> {x}
+                </span>
+              ))}
+            </div>
+          )}
+          {!g.seasonal.practice &&
+          g.state === "Break" &&
+          g.mode === "Roguelike" ? (
+            <Draft g={g} commit={commit} />
+          ) : (
+            g.mode === "Career" && <Goals g={g} />
+          )}
+          <div className="shiftFooter">
+            <div className="shiftSecondary">
+              <button onClick={() => panel("Roster")}>Roster</button>
+              {canReplay && (
+                <button onClick={() => panel("Replay")}>
+                  Replay shift · 12s
+                </button>
+              )}
+              {g.results.length > 0 && (
+                <button onClick={() => panel("Call log")}>
+                  Unread ({g.results.length})
+                </button>
+              )}
+              {g.seasonal.opening && (
+                <button onClick={() => practice(retry(g))}>
+                  <RotateCcw size={14} /> Retry in practice
+                </button>
+              )}
+              {g.seasonal.opening && g.mode === "Career" && (
+                <code className="seedTag">{code(g)}</code>
+              )}
+              <button onClick={dashboard}>Dashboard</button>
+            </div>
+            <div className="shiftPrimary">
+              {g.seasonal.practice ? null : g.state === "Break" ? (
+                g.mode !== "Roguelike" && (
+                  <button
+                    className="gold"
+                    onClick={() => {
+                      advance(g);
+                      commit();
+                    }}
+                  >
+                    Next {g.day === 15 ? "season" : "shift"} <ChevronRight />
+                  </button>
+                )
+              ) : (
+                <>
+                  <button onClick={() => change("Career")}>Career</button>
+                  <button className="gold" onClick={() => change(g.mode)}>
+                    New run <ChevronRight />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Summary g={g} view={view} />
+      )}
+    </div>
   );
 }
 export function PairButton({
@@ -156,31 +299,69 @@ export function PairButton({
     );
   if (!p || c.phase !== "Open") return null;
   const [title, desc] = moves[p.move],
-    other = p.move === "flyby" ? otherSite(g, c, sites) : undefined;
-  const locked = p.wins < 5 || p.used;
+    other =
+      p.move === "flyby" || p.move === "flashpoint"
+        ? otherSite(g, c, sites)
+        : undefined;
+  const locked = !p.unlocked || p.used;
+  const chem = chemistry(g, ids[0], ids[1]);
+  const riv = p.rivalry;
   return (
-    <div className="pairAction">
+    <div
+      className={
+        "pairAction" +
+        (riv ? (riv.resolved ? " resolved" : " rivalry") : "")
+      }
+    >
       <b>
-        <Link2 size={16} /> {title} ·{" "}
-        {p.used ? "Spent" : p.wins < 5 ? p.wins + "/5 rescues" : "Ready"}
+        {riv ? (
+          riv.resolved ? (
+            <Sparkles size={15} aria-hidden />
+          ) : (
+            <Flame size={15} aria-hidden />
+          )
+        ) : (
+          <Link2 size={16} aria-hidden />
+        )}{" "}
+        {riv && !riv.resolved
+          ? "Rivalry · " + riv.count + "/3 clutch saves"
+          : (riv?.resolved ? "Resolved · " : "") +
+            title +
+            " · " +
+            (p.used
+              ? "Spent"
+              : p.unlocked
+                ? "Ready"
+                : p.wins + "/5 rescues")}
       </b>
-      {locked ? null : (
+      {riv && !riv.resolved ? (
+        <div className="rivalryHint">
+          −5% chemistry · Survive {3 - riv.count} more clutch{" "}
+          {3 - riv.count === 1 ? "call" : "calls"} together to unlock{" "}
+          <strong>{moves[riv.def.move][0]}</strong>
+        </div>
+      ) : locked ? null : (
         <>
           <div>
             {p.move === "flyby"
               ? other
                 ? "Reveal all targets at " + brief(other)[0]
                 : "No other open site"
-              : desc}
+              : p.move === "flashpoint"
+                ? other
+                  ? "Map " + brief(other)[0] + " and +15% odds"
+                  : "+15% odds on this rescue"
+                : desc}
           </div>
           <button
             disabled={disabled || (!other && p.move === "flyby")}
             onClick={activate}
           >
-            <Zap size={16} /> Send with {title}
+            <Zap size={16} aria-hidden /> Send with {title}
           </button>
           <div>
-            Replaces +{chemistry(g, ids[0], ids[1])}% chemistry this call
+            Replaces {chem >= 0 ? "+" : ""}
+            {chem}% chemistry this call
           </div>
         </>
       )}
@@ -232,8 +413,7 @@ export function PartnerFile({
               commit();
             }}
           >
-            {n < k ? "◇ " : ""}
-            {x}
+            {n < k && <Lock size={12} aria-hidden />} {x}
           </button>
         ))}
       </div>
@@ -243,27 +423,54 @@ export function PartnerFile({
         mixed crews.
       </p>
       <h4>
-        <Users size={16} /> Partners · {list.filter((p) => p.wins >= 5).length}{" "}
-        unlocked
+        <Users size={16} aria-hidden /> Partners ·{" "}
+        {list.filter((p) => p.unlocked).length} unlocked
       </h4>
       <p>
-        Win five calls together. When sending a pair, trade chemistry for a
-        technique once per shift.
+        Win five calls together to unlock a technique. Rival pairs start at −5%
+        and flip into upgraded bonds after three clutch saves.
       </p>
-      {list.map((p) => (
-        <div key={p.id} className="pairRow">
-          <span className="face" style={portrait(p.id)} />
-          <div>
-            <b>
-              {names[p.id]} · {moves[p.move][0]} · +{chemistry(g, i, p.id)}%
-            </b>
-            <div>{moves[p.move][1]}</div>
+      {list.map((p) => {
+        const chem = chemistry(g, i, p.id);
+        const riv = p.rivalry;
+        const shownMove = riv ? riv.def.move : p.move;
+        return (
+          <div
+            key={p.id}
+            className={
+              "pairRow" +
+              (riv ? (riv.resolved ? " resolved" : " rivalry") : "")
+            }
+          >
+            <span className="face" style={portrait(p.id)} />
+            <div>
+              <b>
+                {names[p.id]} · {moves[shownMove][0]} · {chem >= 0 ? "+" : ""}
+                {chem}%
+                {riv && (
+                  <span
+                    className={
+                      "rivalryBadge" + (riv.resolved ? " resolved" : "")
+                    }
+                  >
+                    {riv.resolved ? "Rivalry resolved" : "Rivalry"}
+                  </span>
+                )}
+              </b>
+              <div>{moves[shownMove][1]}</div>
+            </div>
+            <strong>
+              {p.used
+                ? "Spent"
+                : p.unlocked
+                  ? "Ready"
+                  : riv
+                    ? riv.count + "/3"
+                    : p.wins + "/5"}
+            </strong>
           </div>
-          <strong>
-            {p.used ? "Spent" : p.wins >= 5 ? "Ready" : p.wins + "/5"}
-          </strong>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }

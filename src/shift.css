@@ -10,9 +10,6 @@ main .hubBody nav button {
 main .hubBody nav svg:last-child {
   width: 0.8em;
 }
-main header {
-  gap: 1.2vw;
-}
 header .briefButton {
   color: #8cedd6;
   background: #123739;

@@ -244,7 +244,7 @@ export function Dashboard({
       <div className="hubBody">
         <div className="hubHeading">
           <h1>Operations</h1>
-          <DispatchRadio compact />
+          <DispatchRadio variant="hub" />
           <span>
             Agency rank {rank(career)} &nbsp; / &nbsp; ${career.money}
           </span>

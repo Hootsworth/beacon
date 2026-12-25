@@ -37,24 +37,18 @@ test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
   await p.getByText("Continue as guest").click();
   await expect.poll(() => itunesRequests.length).toBeGreaterThan(0);
   expect(itunesRequests[0]).toContain("https://itunes.apple.com/lookup?id=");
-  await expect(p.locator(".dispatchRadio").first()).toContainText(
-    "Dispatch Radio",
-  );
-  const firstTrack = await p
-    .locator(".dispatchRadio strong")
-    .first()
-    .textContent();
+  await expect(p.locator(".radioBar.radio-hub")).toContainText("Dispatch Radio");
+  const firstTrack = await p.locator(".radioBar.radio-hub strong").textContent();
   await p.getByRole("button", { name: "Next track" }).first().click();
-  await expect(p.locator(".dispatchRadio strong").first()).not.toHaveText(
-    firstTrack!,
-  );
+  await expect(p.locator(".radioBar.radio-hub strong")).not.toHaveText(firstTrack!);
   await p.getByRole("button", { name: "Settings", exact: true }).click();
-  await p.getByLabel("Music").fill("0.12");
+  await p.getByRole("slider", { name: "Music" }).fill("0.12");
   await p.getByLabel("Subtitles").check();
   await p.keyboard.press("Escape");
   await p.getByRole("button", { name: "Career", exact: true }).click();
   await expect(p.locator("header .brand svg.wordmark")).toBeVisible();
-  await expect(p.locator(".map .dispatchRadio")).toBeVisible();
+  await expect(p.locator("header .radioBar.radio-header")).toBeVisible();
+  await expect(p.locator(".map .radioBar")).toHaveCount(0);
   expect(files).not.toContain("/bay.mp3");
   expect(files).not.toContain("/shift.mp3");
   await p.screenshot({ path: "test-results/" + browserName + "-beacon.png" });
@@ -64,6 +58,13 @@ test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
   await expect.poll(() => files).toContain("/hero0-0.wav");
   await p.keyboard.press("Escape");
   await p.locator('[title="Settings and help"]').click();
+  await p.getByRole("button", { name: "Game music" }).click();
+  await expect.poll(() => files).toContain("/shift.mp3");
+  await p.getByRole("button", { name: "Music off", exact: true }).click();
+  await expect(
+    p.getByRole("button", { name: "Music off", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await p.getByRole("button", { name: "Dispatch Radio", exact: true }).click();
   await p.getByLabel("Mute").check();
   await p.keyboard.press("Escape");
   await p.locator(".marker").first().click();
@@ -73,7 +74,7 @@ test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
   await p.keyboard.press("Escape");
   await p.reload();
   await p.locator('[title="Settings and help"]').click();
-  await expect(p.getByLabel("Music")).toHaveValue("0.12");
+  await expect(p.getByRole("slider", { name: "Music" })).toHaveValue("0.12");
   await expect(p.getByLabel("Mute")).toBeChecked();
 });
 

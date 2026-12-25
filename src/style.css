@@ -94,7 +94,15 @@ h4 {
   align-items: center;
 }
 header {
-  gap: 1.55vw;
+  gap: 1.05vw;
+}
+header .shift,
+header .trust,
+header .clock,
+header .go,
+header .briefButton {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 header small {
   font-size: 0.72em;
@@ -145,11 +153,11 @@ header small {
   margin-right: auto;
 }
 .clock {
-  font: 500 1.6em var(--mono);
-  gap: 0.45em;
+  font: 500 1.5em var(--mono);
+  gap: 0.4em;
   border-left: 1px solid var(--rim);
   border-right: 1px solid var(--rim);
-  padding: 0 2vw;
+  padding: 0 1.2vw;
 }
 .clock svg {
   width: 0.85em;
@@ -170,8 +178,9 @@ button.gold {
   padding: 0.67em 1.3em;
 }
 .go {
-  min-width: 10vw;
-  font-size: 1.06em;
+  min-width: auto;
+  padding: 0.62em 1.05em;
+  font-size: 1.02em;
 }
 .go svg {
   width: 0.92em;
@@ -187,6 +196,7 @@ button.gold {
 }
 .city,
 .city canvas,
+.nightLayer,
 .scan,
 .trails {
   position: absolute;
@@ -195,9 +205,20 @@ button.gold {
   height: 100%;
   pointer-events: none;
 }
+.city,
+.atmosphere,
+.lighting,
 .scan {
-  background: repeating-linear-gradient(transparent 0 2px, #00181919 2px 3px);
-  box-shadow: inset 0 0 5vw #00181ec4;
+  contain: strict;
+}
+.nightLayer {
+  transition: opacity 0.6s linear;
+  will-change: opacity;
+}
+.scan {
+  background:
+    repeating-linear-gradient(transparent 0 2px, #00181919 2px 3px),
+    radial-gradient(ellipse at 50% 50%, transparent 56%, #00181ec4 100%);
   z-index: 1;
 }
 .location,
@@ -906,6 +927,9 @@ p {
 .donePin {
   position: absolute;
   z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   transform: translate(-50%, -50%);
   background: #103332;
   color: #a3ffe8;
@@ -1033,7 +1057,7 @@ p {
 }
 @keyframes rain {
   to {
-    transform: translateX(-22.35px);
+    transform: translate3d(-22.35px, 0, 0);
   }
 }
 .sky2 {
@@ -1172,122 +1196,877 @@ p {
     animation: none;
   }
 }
-.dispatchRadio {
+.radioBar {
   display: flex;
   align-items: center;
-  gap: 0.65em;
+  gap: 0.5em;
   min-width: 0;
-  padding: 0.45em 0.65em;
-  background: #051d23e8;
-  border: 1px solid #4c817c80;
-  border-radius: 3px;
   color: #e6f6f0;
-  font-size: clamp(11px, 0.85vw, 15px);
 }
-.dispatchRadio.compact {
-  max-width: min(320px, 34vw);
+.radioBar.radio-header {
+  border-left: 1px solid var(--rim);
+  padding-left: 0.8vw;
+  max-width: min(360px, 22vw);
+  flex: 0 1 22vw;
 }
-.dispatchRadio.mapRadio {
-  position: absolute;
-  left: 1.2%;
-  top: 12.2%;
-  z-index: 4;
-  max-width: min(295px, 26vw);
-  box-shadow: 0 4px 14px #00101680;
+.radioBar.radio-hub {
+  border-left: 1px solid #58eaa940;
+  border-right: 1px solid #58eaa940;
+  padding: 0 1.2em;
+  max-width: min(350px, 36vw);
+  font-size: clamp(11px, 0.9vw, 16px);
 }
-.dispatchRadio .stationBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--aqua);
+.radioArt,
+.radioArtStub {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  border: 1px solid #4c817c80;
   flex: none;
+  object-fit: cover;
 }
-.dispatchRadio.onAir .stationBadge {
+.radioArtStub {
+  display: grid;
+  place-items: center;
+  background: #0a2429;
   color: var(--gold);
 }
-.dispatchRadio .eq {
+.radioBar .radioMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.radioBar .radioMeta small {
   display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
+  align-items: center;
+  gap: 0.42em;
+  font: 500 0.61em var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aqua);
+  white-space: nowrap;
+  margin: 0;
 }
-.dispatchRadio .eq i {
-  display: block;
-  width: 2px;
-  height: 4px;
-  background: currentColor;
-  animation: radioEq 0.65s ease-in-out infinite alternate;
+.radioBar.isOff .radioMeta small {
+  color: #7d9896;
 }
-.dispatchRadio .eq i:nth-child(2) {
-  animation-delay: -0.22s;
+.radioBar .radioLine {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 0.95em/1.15 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.03em;
+  color: #f6efe0;
 }
-.dispatchRadio .eq i:nth-child(3) {
-  animation-delay: -0.45s;
+.radioBar .radioLine em {
+  font-style: normal;
+  color: #93b7b3;
+  font-weight: 500;
 }
-.dispatchRadio.ducked .eq i {
-  opacity: 0.55;
-  animation-duration: 1.1s;
+.radioBar .radioControls,
+.radioPanel .radioControls {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  flex: none;
 }
-@keyframes radioEq {
-  from {
-    height: 3px;
-  }
-  to {
-    height: 11px;
-  }
+.radioBar .radioControls button {
+  width: 1.7em;
+  height: 1.7em;
+  padding: 0;
+  border-radius: 3px;
+  color: #b7d2cf;
 }
-.dispatchRadio .trackMeta {
+.radioBar .radioControls button:hover:not(:disabled) {
+  color: var(--gold);
+  background: #173a4088;
+}
+.radioPanel {
+  width: 100%;
+  display: grid;
+  gap: 0.7em;
+}
+.radioSwitch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid #4c817c80;
+  border-radius: 4px;
+  overflow: hidden;
+  width: 100%;
+}
+.radioSwitch button {
+  padding: 0.52em 0.8em;
+  font: 500 0.8em var(--mono);
+  letter-spacing: 0.06em;
+  color: #a9cac6;
+  background: #071e23;
+  border: 0;
+  margin: 0;
+  justify-content: center;
+}
+.radioSwitch button + button {
+  border-left: 1px solid #4c817c50;
+}
+.radioSwitch button[aria-pressed="true"] {
+  background: var(--aqua);
+  color: #062126;
+  font-weight: 600;
+}
+.radioNow {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.55em 0.65em;
+  background: #071e23;
+  border: 1px solid #3c656466;
+  border-radius: 4px;
+}
+.radioNow img,
+.radioGlyph {
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 3px;
+  border: 1px solid #4c817c70;
+  flex: none;
+  object-fit: cover;
+}
+.radioGlyph {
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: #0a2429;
+}
+.radioNow .radioMeta {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.12em;
   line-height: 1.15;
 }
-.dispatchRadio .trackMeta small {
-  font-size: 0.66em;
-  color: var(--aqua);
-  letter-spacing: 0.12em;
-}
-.dispatchRadio .trackMeta strong,
-.dispatchRadio .trackMeta span {
+.radioNow .radioMeta strong,
+.radioNow .radioMeta span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dispatchRadio .trackMeta strong {
-  font: 600 0.96em "Barlow Condensed", sans-serif;
-  color: #fff6e3;
-}
-.dispatchRadio .trackMeta span {
-  font: 500 0.7em var(--mono);
+.radioNow .radioMeta span {
+  font: 500 0.78em var(--mono);
   color: #9dc2be;
 }
-.dispatchRadio .radioBtns {
-  display: flex;
-  align-items: center;
-  gap: 0.25em;
-  flex: none;
-}
-.dispatchRadio .radioBtns button {
-  width: 1.9em;
-  height: 1.9em;
+.radioPanel .radioControls button {
+  width: 2.15em;
+  height: 2.15em;
   padding: 0;
+  margin: 0;
   border: 1px solid #4c817c70;
   border-radius: 3px;
-  background: #0a2a31;
+  background: #0d2e35;
   color: #dcf3ec;
+  justify-content: center;
 }
-.dispatchRadio .radioBtns button:hover:not(:disabled) {
-  color: var(--gold);
+.radioPanel .radioControls button:hover:not(:disabled) {
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+.dialog.settingsDialog {
+  width: min(760px, 90vw);
+  padding: 1.15em 1.5em 1.05em;
+  background: linear-gradient(180deg, #0d2429 0%, #091a1e 100%);
+  border: 1px solid #4c817c88;
+  border-top: 3px solid var(--gold);
+  border-radius: 6px;
+}
+.settingsDialog h2 {
+  margin-bottom: 0.38em;
+  letter-spacing: 0.08em;
+  font-size: 1.55em;
+}
+.settingsTabs {
+  display: inline-flex;
+  gap: 0.25em;
+  padding: 0.2em;
+  margin-bottom: 0.7em;
+  background: #06181c;
+  border: 1px solid #3c656477;
+  border-radius: 4px;
+}
+.settingsTabs button {
+  margin: 0;
+  padding: 0.35em 1em;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #9fc2bf;
+  font: 600 0.78em var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.settingsTabs button[aria-selected="true"] {
+  background: #1a474c;
+  color: #fff3d6;
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+.settingsView {
+  display: grid;
+  gap: 0.65em;
+}
+.settingsCard {
+  background: #0b1f24;
+  border: 1px solid #3c656466;
+  border-radius: 5px;
+  padding: 0.72em 0.95em;
+  display: grid;
+  gap: 0.55em;
+}
+.settingsCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+.settingsCard h3 {
+  margin: 0;
+  font: 600 0.74em var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--aqua);
+}
+.dialog button.radioCheckBtn {
+  margin: 0;
+  padding: 0.3em 0.7em;
+  gap: 0.4em;
+  border: 1px solid #4c817c88;
+  border-radius: 3px;
+  background: #103238;
+  color: #e4f7f2;
+  font: 500 0.74em var(--mono);
+  letter-spacing: 0.05em;
+}
+.dialog button.radioCheckBtn:hover {
   border-color: var(--gold);
+  color: var(--gold);
 }
-.reduced .dispatchRadio .eq i {
+.mixerGrid {
+  display: grid;
+  gap: 0.38em;
+  padding-top: 0.35em;
+  border-top: 1px solid #3c656444;
+}
+.mixerRow {
+  display: grid;
+  grid-template-columns: 4.8em 1fr 3em;
+  align-items: center;
+  gap: 0.8em;
+  font: 500 0.82em var(--mono);
+  color: #d7ebe7;
+}
+.mixerRow input[type="range"] {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.mixerRow input[type="range"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mixerRow b {
+  text-align: right;
+  font-weight: 500;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.toggleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42em;
+}
+@media (max-width: 640px) {
+  .toggleGrid,
+  .guideGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.44em 0.62em;
+  background: #07191d;
+  border: 1px solid #3c656455;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.toggleRow:hover:not(.isDisabled) {
+  border-color: #5ea59c99;
+}
+.toggleRow.isDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.toggleRow input[type="checkbox"] {
+  margin: 0;
+  padding: 0;
+  width: 1em;
+  height: 1em;
+  accent-color: var(--aqua);
+  flex: none;
+}
+.toggleMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06em;
+  min-width: 0;
+}
+.toggleMeta strong {
+  font: 600 0.9em/1.1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f4ece0;
+}
+.toggleMeta small {
+  font: 500 0.68em/1.2 var(--mono);
+  color: #8cb2ae;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guideGrid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 0.85em;
+}
+.keyList {
+  display: grid;
+  gap: 0.45em;
+  margin: 0;
+}
+.keyList div {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+.keyList dt {
+  min-width: 4.1em;
+  padding: 0.22em 0.45em;
+  text-align: center;
+  background: #07191d;
+  border: 1px solid #4c817c80;
+  border-radius: 3px;
+  font: 600 0.78em var(--mono);
+  color: var(--gold);
+}
+.keyList dd {
+  margin: 0;
+  font-size: 0.94em;
+  color: #d6e9e5;
+}
+.guideList {
+  margin: 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 0.5em;
+  color: #d6e9e5;
+  font-size: 0.94em;
+  line-height: 1.35;
+}
+.settingsFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.7em;
+  padding-top: 0.65em;
+  border-top: 1px solid #3c656455;
+}
+.dialog .settingsFooter button {
+  margin: 0;
+  padding: 0.4em 0.82em;
+  gap: 0.42em;
+  border: 1px solid #4c817c77;
+  border-radius: 4px;
+  background: #102e34;
+  color: #dcf2ed;
+  font: 500 0.78em var(--mono);
+  letter-spacing: 0.04em;
+}
+.dialog .settingsFooter button:hover {
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+.stationScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  padding: 16px;
+  background: #020c10ad;
+  display: flex;
+  justify-content: flex-end;
+  animation: fade 0.16s ease-out;
+}
+.stationDrawer {
+  width: min(440px, 94vw);
+  height: 100%;
+  background: #0a2228;
+  border: 1px solid #d6ae72;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 4px #07181d,
+    0 24px 64px #000c;
+  padding: 4px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  color: #f5ead3;
+  overflow: hidden;
+  animation: drawerIn 0.2s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+@keyframes drawerIn {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.stationHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  padding: 0.72em 0.9em 0.65em;
+  background: #06181d;
+  border-bottom: 1px solid #315056;
+}
+.stationBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-width: 0;
+}
+.fmStamp {
+  display: inline-block;
+  padding: 0.28em 0.48em;
+  background: var(--gold);
+  color: #12262a;
+  border-radius: 2px;
+  font: 700 0.72em/1 var(--mono);
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 -2px #b67e26;
+  flex: none;
+}
+.stationKicker {
+  display: block;
+  font: 700 1.3em/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  color: #f5ead3;
+}
+.stationHead small {
+  display: block;
+  margin-top: 0.14em;
+  font: 500 0.64em/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8eb4b0;
+}
+.stationClose {
+  width: 2em;
+  height: 2em;
+  padding: 0;
+  border: 1px solid #4e7377;
+  border-radius: 2px;
+  background: #0d2a31;
+  color: #e2f2ee;
+  flex: none;
+}
+.stationClose:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.stationPresets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: #081c21;
+  border-bottom: 1px solid #315056;
+}
+.stationPresets button {
+  padding: 0.56em 0.85em;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #8fb1ae;
+  font: 600 0.74em/1 var(--mono);
+  letter-spacing: 0.06em;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.stationPresets button + button {
+  border-left: 1px solid #264147;
+}
+.stationPresets button em {
+  font-style: normal;
+  color: #6f9492;
+  margin-right: 0.35em;
+}
+.stationPresets button b {
+  padding: 0.15em 0.42em;
+  border-radius: 2px;
+  background: #0f2c33;
+  color: #9ec0bc;
+  font-weight: 500;
+}
+.stationPresets button[aria-pressed="true"] {
+  background: #102f36;
+  border-bottom-color: var(--gold);
+  color: #f5ead3;
+}
+.stationPresets button[aria-pressed="true"] em {
+  color: var(--gold);
+}
+.stationPresets button[aria-pressed="true"] b {
+  background: #2b2416;
+  color: var(--gold);
+}
+.stationNow {
+  display: flex;
+  align-items: center;
+  gap: 0.78em;
+  padding: 0.78em 0.9em;
+  background:
+    repeating-linear-gradient(transparent 0 2px, #00141822 2px 3px),
+    #071b20;
+  border-bottom: 2px solid #d6ae7288;
+}
+.stationNow img,
+.stationNow .radioGlyph {
+  width: 56px;
+  height: 56px;
+  border-radius: 3px;
+  border: 2px solid #c9a66b;
+  box-shadow: 0 3px 10px #0008;
+  object-fit: cover;
+  flex: none;
+}
+.stationNow .radioMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14em;
+}
+.onAirTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font: 600 0.64em/1 var(--mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.stationNow .radioMeta strong,
+.stationNow .radioMeta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stationNow .radioMeta strong {
+  font: 700 1.22em/1.1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #fff6e0;
+}
+.stationNow .radioMeta span {
+  font: 500 0.68em/1.2 var(--mono);
+  color: #9dc2be;
+}
+.upNextTag {
+  display: inline-block;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 0.15em;
+  padding: 0.16em 0.48em;
+  background: #2f2414;
+  border-left: 2px solid var(--gold);
+  font: 600 0.62em/1.15 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffd588;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stationNow .radioControls {
+  display: flex;
+  gap: 0.35em;
+  flex: none;
+}
+.stationNow .radioControls button {
+  width: 2.25em;
+  height: 2.25em;
+  padding: 0;
+  border: 1px solid #8a7351;
+  border-radius: 3px;
+  background: #102e35;
+  color: #f5ead3;
+}
+.stationNow .radioControls button:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.stationNow .radioControls button.goldTransport {
+  background: var(--gold);
+  border-color: #ffe09e;
+  color: #12262a;
+}
+.stationNow .radioControls button.goldTransport:hover {
+  color: #08181c;
+  filter: brightness(1.08);
+}
+.cueSheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  margin: 0.55em 0.65em;
+  border: 1px solid #a89577;
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f5ead3 0%, #e9d9b9 100%);
+  box-shadow: 0 3px 12px #0006;
+}
+.cueBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.42em 0.72em;
+  background: #31565b;
+  color: #fff3d8;
+  font: 600 0.66em/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #1f3c40;
+}
+.cueBar b {
+  color: #ffd588;
+  font-weight: 500;
+}
+.stationList {
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: #9e8a66 #e8d8b7;
+}
+.stationList::-webkit-scrollbar {
+  width: 8px;
+}
+.stationList::-webkit-scrollbar-track {
+  background: #e8d8b7;
+}
+.stationList::-webkit-scrollbar-thumb {
+  background: #9e8a66;
+  border-radius: 2px;
+}
+.stationRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.52em;
+  min-width: 0;
+  padding: 0.42em 0.62em;
+  border-bottom: 1px solid #5b4b3024;
+  border-left: 4px solid transparent;
+  color: #142629;
+  transition: background 0.12s;
+}
+.stationRow:hover {
+  background: #e7d6b2;
+}
+.stationRow.current {
+  background: #e4d1a6;
+  border-left-color: #c9861d;
+}
+.stationRow.disabled {
+  background: #e7dcc488;
+}
+.stationRow.disabled .stationPlay {
+  opacity: 0.48;
+}
+.stationRow.disabled .stationTrackText strong {
+  text-decoration: line-through;
+}
+.slotStamp {
+  width: 2.05em;
+  height: 1.9em;
+  padding: 0;
+  border: 1px dashed #8c7758;
+  border-radius: 2px;
+  background: transparent;
+  color: #6d5c42;
+  font: 600 0.66em/1 var(--mono);
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.slotStamp.active {
+  border: 1px solid #14363c;
+  background: #173f45;
+  color: #f5ead3;
+}
+.slotStamp:hover {
+  border-color: #c9861d;
+  color: #142629;
+  background: #ffbd53;
+}
+.stationPlay {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+  padding: 0;
+  text-align: left;
+  justify-content: flex-start;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #142629;
+}
+.stationPlay:hover {
+  color: #0b2429;
+  filter: none;
+}
+.stationPlay img,
+.thumbStub {
+  width: 28px;
+  height: 28px;
+  border-radius: 2px;
+  border: 1px solid #7d6a4d;
+  object-fit: cover;
+  flex: none;
+}
+.thumbStub {
+  display: grid;
+  place-items: center;
+  background: #173f45;
+  color: var(--gold);
+}
+.stationTrackText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+.stationTrackText strong,
+.stationTrackText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stationTrackText strong {
+  font: 700 0.96em "Barlow Condensed", sans-serif;
+  letter-spacing: 0.015em;
+  color: #142629;
+}
+.stationTrackText small {
+  font: 500 0.62em var(--mono);
+  letter-spacing: 0.04em;
+  color: #5a5040;
+}
+.liveStamp {
+  flex: none;
+  padding: 0.16em 0.42em;
+  border-radius: 2px;
+  background: #173f45;
+  color: #f5ead3;
+  font: 600 0.56em/1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.queueBtn {
+  height: 1.9em;
+  padding: 0 0.48em;
+  gap: 0.28em;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #3d382e;
+  opacity: 0.48;
+  font: 600 0.62em/1 var(--mono);
+  letter-spacing: 0.06em;
+  flex: none;
+}
+.stationRow:hover .queueBtn,
+.queueBtn:focus-visible {
+  opacity: 0.92;
+  background: #173f4518;
+  color: #14363c;
+}
+.queueBtn:hover {
+  opacity: 1;
+  background: #173f45 !important;
+  color: #f5ead3 !important;
+  filter: none;
+}
+.queueBtn.queued {
+  opacity: 1;
+  background: var(--gold);
+  color: #12262a;
+  box-shadow: inset 0 -2px #b67e26;
+}
+.queueBtn.queued:hover {
+  background: #ffc96f !important;
+  color: #08181c !important;
+}
+.stationFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.58em 0.9em;
+  border-top: 1px solid #315056;
+  background: #06181d;
+  font: 500 0.68em var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8fb1ae;
+}
+.stationFoot button {
+  padding: 0.34em 0.7em;
+  gap: 0.4em;
+  border: 1px solid #4c7074;
+  border-radius: 2px;
+  background: #0d2a31;
+  color: #e6f2ee;
+  font: 600 0.95em var(--mono);
+}
+.stationFoot button:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.reduced .stationDrawer,
+.reduced .stationScrim {
   animation: none;
-  height: 7px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dispatchRadio .eq i {
+  .stationDrawer,
+  .stationScrim {
     animation: none;
-    height: 7px;
   }
 }

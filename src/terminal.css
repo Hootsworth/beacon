@@ -441,7 +441,6 @@ button:enabled:active {
 }
 .arrival .pose {
   width: 42%;
-  mix-blend-mode: multiply;
   animation: arrive 0.42s 0.24s both;
 }
 .arrival div {

@@ -70,6 +70,14 @@ export function options(
     .slice(0, 3)
     .map((x) => x.i);
 }
+export type Consequence = {
+  id: string;
+  choice: 0 | 1;
+  day: number;
+  season: number;
+  speaker: number;
+  callbackDone: boolean;
+};
 export function season(seed: number) {
   return {
     seed,
@@ -107,6 +115,12 @@ export function season(seed: number) {
     awards: [] as string[],
     rules: 3,
     decisions: [] as string[],
+    dilemma: -1,
+    dilemmaUsed: [] as string[],
+    consequences: [] as Consequence[],
+    gridShield: 0,
+    intelBonus: 0,
+    blackCircuitSurge: false,
   };
 }
 export const has = (g: Game, k: number) => g.seasonal.perks.includes(k);
@@ -115,10 +129,18 @@ export const stacks = (g: Game, k: number) =>
 export const capacity = (g: Game) =>
   g.seasonal.challenge === 1 ? 4 : has(g, 5) ? 7 : 8;
 export const charges = (g: Game) =>
-  Math.max(0, 2 + Number(has(g, 7)) + g.agency.rooms[4] - stacks(g, 4));
+  Math.max(
+    0,
+    2 +
+      Number(has(g, 7)) +
+      g.agency.rooms[4] +
+      Number((g.seasonal.intelBonus ?? 0) > 0) -
+      stacks(g, 4),
+  );
 export const blind = (g: Game) => g.seasonal.challenge === 0 || !!stacks(g, 0);
 export function nextRound(g: Game) {
   const p = g.seasonal;
+  const completedRound = p.finished;
   if (p.finished) p.seed = mix(p.seed + g.day + g.season * 16);
   const fresh = season(p.seed);
   Object.assign(p, {
@@ -131,6 +153,15 @@ export function nextRound(g: Game) {
     morale: p.morale,
     fatigue: p.fatigue,
     spirit: p.spirit,
+    dilemmaUsed: p.dilemmaUsed ?? [],
+    consequences: (p.consequences ?? []).slice(-8),
+    gridShield: completedRound
+      ? Math.max(0, (p.gridShield ?? 0) - 1)
+      : (p.gridShield ?? 0),
+    intelBonus: completedRound
+      ? Math.max(0, (p.intelBonus ?? 0) - 1)
+      : (p.intelBonus ?? 0),
+    blackCircuitSurge: !!p.blackCircuitSurge,
   });
   p.startScore = g.score;
   p.district = g.trust.indexOf(Math.min(...g.trust));

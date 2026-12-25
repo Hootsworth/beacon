@@ -11,8 +11,99 @@ export const moves = {
   ],
   relay: ["Second wind", "Cut this crew’s recovery by five seconds."],
   supply: ["Supply drop", "Recover one medical kit on success."],
+  flashpoint: [
+    "Flashpoint",
+    "Map the nearest open call and add +15% odds to this rescue.",
+  ],
+  interceptor: [
+    "Interceptor",
+    "Cut travel by 20% and trim crew recovery by 7 seconds.",
+  ],
+  wildfire: [
+    "Controlled Burn",
+    "Block injuries, heal one injury, and recover +1 med kit on success.",
+  ],
 };
 export type Move = keyof typeof moves;
+export type RivalryDef = {
+  pair: [number, number];
+  label: string;
+  move: Move;
+  tense: [number, string][][];
+  resolved: [number, string][];
+};
+export const RIVALRIES: Record<string, RivalryDef> = {
+  "0-1": {
+    pair: [0, 1],
+    label: "By the Book vs. Through the Wall",
+    move: "flashpoint",
+    tense: [
+      [
+        [0, "Try reading the blueprint before you punch the load-bearing wall."],
+        [1, "Blueprint's moving too slow. I'll leave you a skylight."],
+      ],
+      [
+        [1, "Remind me why Dispatch keeps pairing me with a walking powerpoint?"],
+        [0, "Because somebody has to fill out the damage report after you sneeze."],
+      ],
+    ],
+    resolved: [
+      [0, "Okay, fine — turning that wall into a ramp actually saved twenty seconds."],
+      [1, "Wait. Did you just compliment my structural editing?"],
+      [0, "Never repeat it on open comms. Drinks are on you."],
+    ],
+  },
+  "6-7": {
+    pair: [6, 7],
+    label: "Old School vs. Mach Speed",
+    move: "interceptor",
+    tense: [
+      [
+        [6, "Eyes on the corners, kid. Speed doesn't fix skipping the checklist."],
+        [7, "I already ran the checklist twice while you finished the word 'eyes.'"],
+      ],
+      [
+        [7, "Try keeping up with the radar, Grandpa. I'm at Pier Nine already."],
+        [6, "When you overshoot into the bay, I'm charging towing fees."],
+      ],
+    ],
+    resolved: [
+      [6, "Clean cut-off back there. You finally braked before the guardrail."],
+      [7, "Only because your map call saved me half a block."],
+      [6, "Keep flying like that and I might let you borrow the good binoculars."],
+    ],
+  },
+  "10-15": {
+    pair: [10, 15],
+    label: "Botanist vs. Walking Wildfire",
+    move: "wildfire",
+    tense: [
+      [
+        [10, "If you singe one fern on this block, I'm replacing your boots with cactus."],
+        [15, "Relax, salad. I only roast the things trying to eat us."],
+      ],
+      [
+        [15, "Do we really need moss on the barricade? It smells like wet lawn."],
+        [10, "Better than smelling like a melted toaster, spark plug."],
+      ],
+    ],
+    resolved: [
+      [10, "Wait — you sealed the perimeter and missed every single tree."],
+      [15, "Turns out controlled heat works great when somebody reads the wind."],
+      [10, "Fine. I'll brew you tea that doesn't taste like punishment."],
+    ],
+  },
+};
+export function rivalryDef(a: number, b: number): RivalryDef | undefined {
+  return RIVALRIES[bondKey(a, b)];
+}
+export function rivalryState(g: Game, a: number, b: number) {
+  const key = bondKey(a, b);
+  const def = RIVALRIES[key];
+  if (!def) return undefined;
+  const count = g.rivalries?.[key] ?? 0;
+  return { key, def, count, resolved: count >= 3 };
+}
 export function technique(a: number, b: number): Move {
   const pair = [roles[a], roles[b]];
   if (pair.includes("Medic") && pair.includes("Vanguard")) return "guard";
@@ -23,11 +114,17 @@ export function technique(a: number, b: number): Move {
 export function partner(g: Game, team: number[]) {
   if (team.length !== 2) return;
   const [a, b] = team,
-    key = bondKey(a, b);
+    key = bondKey(a, b),
+    wins = g.bonds[key] ?? 0,
+    rivalry = rivalryState(g, a, b);
+  const move = rivalry?.resolved ? rivalry.def.move : technique(a, b);
+  const unlocked = rivalry ? rivalry.resolved : wins >= 5;
   return {
     key,
-    move: technique(a, b),
-    wins: g.bonds[key] ?? 0,
+    move,
+    wins,
+    unlocked,
+    rivalry,
     used:
       g.spentPairs.filter((k) => k === key).length >=
       (g.seasonal.perks.includes(10) ? 2 : 1),

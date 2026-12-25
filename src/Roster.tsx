@@ -13,7 +13,18 @@ import { award } from "./records";
 import { heroLine, effect, stopSelection } from "./radio";
 import { iconsByStat } from "./Terminal";
 import { useEffect, useState, type ComponentType } from "react";
-import { Target, Crosshair, Zap, Users, Star, Plus, Minus } from "lucide-react";
+import {
+  Target,
+  Crosshair,
+  Zap,
+  Users,
+  Star,
+  Plus,
+  Minus,
+  Check,
+  Diamond,
+  Lock,
+} from "lucide-react";
 import {
   names,
   powers,
@@ -70,7 +81,11 @@ export function Goals({ g }: { g: Game }) {
         <div key={i}>
           {objectives[i]} · {Math.min(n, m)}/{m}
           <progress max={m} value={n} />
-          {g.agency.earned.includes(i) ? "★ " : ""}
+          {g.agency.earned.includes(i) && (
+            <>
+              <Star size={12} fill="currentColor" aria-hidden />{" "}
+            </>
+          )}
           {rewards[i]}
         </div>
       ))}
@@ -79,20 +94,15 @@ export function Goals({ g }: { g: Game }) {
 }
 export function Summary({ g, view }: { g: Game; view: (r: Report) => void }) {
   const s = g.agency.shift,
-    ids = leaders(g),
-    best = s.rows[ids[0]];
+    ids = leaders(g).filter((i) => {
+      const a = s.rows[i];
+      return g.line.includes(i) || a.wins > 0 || a.away > 0;
+    });
+  const trustDeltas = s.trust
+    .map((v, i) => ({ name: districts[i], v }))
+    .filter((x) => x.v !== 0);
   return (
     <section className="summary">
-      <p>
-        ${s.pay} earned · {s.injuries} injuries · {g.saved} protected
-      </p>
-      {best.wins > 0 && (
-        <h3>
-          ★ MVP · {names[ids[0]]} — {best.sites} sites protected · {best.wins}{" "}
-          rescues · {best.assists} assists
-        </h3>
-      )}
-      {g.mode === "Career" && <Goals g={g} />}
       <table>
         <thead>
           <tr>
@@ -124,7 +134,8 @@ export function Summary({ g, view }: { g: Game; view: (r: Report) => void }) {
                       </option>
                       {reports.map((r, k) => (
                         <option key={r.id} value={k}>
-                          {r.ok ? "✓" : "×"} {r.title}
+                          {r.ok ? "WIN · " : "MISS · "}
+                          {r.title}
                         </option>
                       ))}
                     </select>
@@ -135,12 +146,16 @@ export function Summary({ g, view }: { g: Game; view: (r: Report) => void }) {
           })}
         </tbody>
       </table>
-      <p>
-        {s.trust
-          .map((v, i) => (v ? districts[i] + " " + (v > 0 ? "+" : "") + v : ""))
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
+      {trustDeltas.length > 0 && (
+        <div className="trustDeltas">
+          {trustDeltas.map((x) => (
+            <span key={x.name} className={x.v > 0 ? "up" : "down"}>
+              {x.name} {x.v > 0 ? "+" : ""}
+              {x.v}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -241,7 +256,9 @@ export function Roster({
           <div className="arrival">
             <span className="pose" style={sprite(i)} />
             <div>
-              <small>★ Hero recruited</small>
+              <small>
+                <Star size={12} fill="currentColor" aria-hidden /> Hero recruited
+              </small>
               <strong>{names[i]}</strong>
               <em>
                 {roles[i]} / {powers[i]}
@@ -296,7 +313,13 @@ export function Roster({
                         g.seasonal.spirit[i] +
                         " · "}
                     {active ? "On duty" : owned ? "Reserve" : "Candidate"}{" "}
-                    &nbsp; ◆ &nbsp; {h.wins} wins
+                    <Diamond
+                      size={9}
+                      fill="currentColor"
+                      aria-hidden
+                      style={{ marginInline: "0.35em", verticalAlign: "middle" }}
+                    />{" "}
+                    {h.wins} wins
                   </span>
                 </div>
               </div>
@@ -425,7 +448,13 @@ export function Roster({
                             }}
                           >
                             <Glyph size={23} />
-                            <span>{learned ? "✓" : gates[k] + "W"}</span>
+                            <span>
+                              {learned ? (
+                                <Check size={15} strokeWidth={3} aria-hidden />
+                              ) : (
+                                gates[k] + "W"
+                              )}
+                            </span>
                           </button>
                         );
                       })}
@@ -668,7 +697,11 @@ export function Roster({
             <span className="face" style={sprite(id)} />
             <b>
               {names[id]}{" "}
-              {!g.owned.includes(id) ? "◇" : g.heroes[id].points ? "＋" : ""}
+              {!g.owned.includes(id) ? (
+                <Lock size={11} aria-hidden style={{ verticalAlign: "-1px" }} />
+              ) : g.heroes[id].points ? (
+                <Plus size={12} strokeWidth={3} aria-hidden style={{ verticalAlign: "-1px" }} />
+              ) : null}
             </b>
           </button>
         ))}

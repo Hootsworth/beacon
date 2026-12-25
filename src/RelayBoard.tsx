@@ -1,5 +1,6 @@
 import { Network } from "./Network";
 import { useState, useEffect, useRef } from "react";
+import { Radio, X } from "lucide-react";
 import {
   arrows,
   nodes,
@@ -136,8 +137,11 @@ export function Relay({
       onCancel={(e) => e.preventDefault()}
     >
       <div className="scopeBar">
-        <div>
-          ◈　BEACON　<span>/　SIGNAL RELAY</span>
+        <div className="scopeTitle">
+          <Radio size={15} aria-hidden />
+          <span>
+            <b>BEACON</b> / SIGNAL RELAY
+          </span>
         </div>
         <div className="integrity">
           {[0, 1, 2].map((i) => (
@@ -145,8 +149,9 @@ export function Relay({
           ))}{" "}
           <span>LINK</span>　 <b>{seconds}s</b>
         </div>
-        <button onClick={() => finish(win)}>
-          {done ? "Return" : "Abort"}　×
+        <button className="scopeAbort" onClick={() => finish(win)}>
+          {done ? "Return" : "Abort"}
+          <X size={14} aria-hidden />
         </button>
       </div>
       <section>

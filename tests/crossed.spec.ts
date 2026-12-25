@@ -19,7 +19,10 @@ test("linked briefing, commands and moving target dispatch", async ({
   await p.screenshot({ path: "test-results/" + browserName + "-courier.png" });
   await p.keyboard.press("Enter");
   await p.reload();
-  await expect(p.locator(".opsBar")).toContainText("1/2");
+  await expect(p.locator(".opsBar")).toHaveCount(0);
+  await p.getByTitle("Dock fire", { exact: true }).click();
+  await expect(p.locator(".commandBox")).toContainText("1/2");
+  await p.keyboard.press("Escape");
   const courier = p.locator(".marker").filter({ hasText: "Courier" });
   await expect(courier).toBeVisible();
   await expect(courier).not.toContainText("· A");

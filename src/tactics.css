@@ -53,39 +53,11 @@
     animation: wireFade 2.6s linear forwards;
   }
 }
-.opsBar,
-.incidentStrip {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  border: 1px solid #558e87;
-  background: #062025f5;
-  font: 500 clamp(10px, 0.83vw, 16px) var(--mono);
-  color: #cfefdf;
-  gap: 1.4em;
-  padding: 0.65em 1em;
-  border-radius: 3px;
-}
-.opsBar {
-  bottom: 3%;
-}
-.incidentStrip {
-  top: 3%;
-  gap: 0.6em;
-  color: var(--aqua);
-  max-width: 39%;
-}
-.opsBar span,
 .chainText b,
 .commandBox b {
   display: flex;
   align-items: center;
   gap: 0.35em;
-}
-.opsBar svg,
-.opsBar b {
-  color: var(--gold);
 }
 .marker.linked em:before {
   content: none;

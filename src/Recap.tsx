@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { Star, Check, X } from "lucide-react";
 import { type Game, type Report, sites } from "./game";
 import { draw, project } from "./City";
 const stamp = (t: number) =>
@@ -140,8 +141,35 @@ export function Recap({
             style={{ opacity: r.time! > time ? 0.65 : 1 }}
             onClick={() => inspect(r)}
           >
-            {i + 1}　{r === turning ? "★ Turning point · " : ""}
-            {stamp(r.time!)}　{r.ok ? "✓" : "×"} {r.title}
+            {i + 1}{" "}
+            {r === turning && (
+              <>
+                <Star
+                  size={12}
+                  fill="currentColor"
+                  aria-hidden
+                  style={{ verticalAlign: "-1px" }}
+                />{" "}
+                Turning point ·{" "}
+              </>
+            )}
+            {stamp(r.time!)}{" "}
+            {r.ok ? (
+              <Check
+                size={12}
+                strokeWidth={2.5}
+                aria-hidden
+                style={{ verticalAlign: "-1px" }}
+              />
+            ) : (
+              <X
+                size={12}
+                strokeWidth={2.5}
+                aria-hidden
+                style={{ verticalAlign: "-1px" }}
+              />
+            )}{" "}
+            {r.title}
           </button>
         ))}
       </div>

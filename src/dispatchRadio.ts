@@ -1,5 +1,108 @@
 export const STATION_NAME = "Dispatch Radio";
 
+export type MusicSource = "dispatch" | "score" | "off";
+export type RadioPreset = "dispatch" | "nightshift";
+
+export const NIGHT_SHIFT_IDS: number[] = [
+  942648419, // Seasons (Waiting on You), BADBADNOTGOOD Reinterpretation
+  1633158307, // Little Light
+  1599218120, // Feel the Way I Do
+  1599218113, // Impossible Thoughts
+  1711668486, // Capsize
+  1812991975, // THE CIRCLES
+  1651461031, // 6am
+  1640300200, // Radio
+  1736265436, // 4U
+  1555749218, // Provider
+];
+
+export const TRACK_QUIPS: Record<
+  number,
+  { speaker: number; fallback: number; text: string }
+> = {
+  1640300200: {
+    speaker: 7,
+    fallback: 0,
+    text: "Oh, 'Radio' is on — everybody pretend my patrol speed just doubled.",
+  },
+  1651461031: {
+    speaker: 7,
+    fallback: 12,
+    text: "'6am' hits way too hard when you actually started the shift at 6am.",
+  },
+  1460337186: {
+    speaker: 15,
+    fallback: 1,
+    text: "'Say Fire'? Finally, somebody in this city writes a proper anthem.",
+  },
+  6778035320: {
+    speaker: 15,
+    fallback: 11,
+    text: "Nobody breathe. Flambae's Version is playing — this is HQ history.",
+  },
+  942648419: {
+    speaker: 4,
+    fallback: 5,
+    text: "That BADBADNOTGOOD horn section alone just lowered my blood pressure.",
+  },
+  1711668486: {
+    speaker: 0,
+    fallback: 2,
+    text: "Good harbor-night track. Just maybe skip 'Capsize' while boats are out.",
+  },
+  843286458: {
+    speaker: 2,
+    fallback: 11,
+    text: "Keep the synth rolling — makes rooftop lurking feel way more expensive.",
+  },
+  805809486: {
+    speaker: 6,
+    fallback: 3,
+    text: "Back in my day we patrolled in silence. Still, these basslines hold up.",
+  },
+  1751359930: {
+    speaker: 1,
+    fallback: 3,
+    text: "If this comes on during a warehouse breach, the doors don't stand a chance.",
+  },
+  1071959421: {
+    speaker: 5,
+    fallback: 14,
+    text: "Instant morale boost on open comms. Requesting two more minutes of chorus.",
+  },
+};
+
+export function trackQuip(
+  trackId: number,
+  line: number[],
+): { speaker: number; text: string } | null {
+  const entry = TRACK_QUIPS[trackId];
+  if (!entry || !line.length) return null;
+  const speaker = line.includes(entry.speaker)
+    ? entry.speaker
+    : line.includes(entry.fallback)
+      ? entry.fallback
+      : -1;
+  if (speaker < 0) return null;
+  return { speaker, text: entry.text };
+}
+
+export function eligibleIndices(
+  tracks: { id: number }[],
+  preset: RadioPreset,
+  disabled: Set<number>,
+): number[] {
+  const nightSet = preset === "nightshift" ? new Set(NIGHT_SHIFT_IDS) : null;
+  const out: number[] = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const id = tracks[i].id;
+    if (nightSet && !nightSet.has(id)) continue;
+    if (disabled.has(id)) continue;
+    out.push(i);
+  }
+  return out;
+}
+
 export type RadioEntry = {
   title: string;
   artist: string;
@@ -193,13 +296,35 @@ export function shuffleOrder(
 
 export function targetVolume(
   musicLevel: number,
-  opts: { muted: boolean; ducked: boolean; quiet: boolean; paused: boolean },
+  opts: {
+    muted: boolean;
+    ducked: boolean;
+    quiet: boolean;
+    paused: boolean;
+    nightShift?: boolean;
+  },
 ): number {
   if (opts.muted || opts.paused || musicLevel <= 0) return 0;
   const clamped = Math.min(1, Math.max(0, musicLevel));
   const duck = opts.ducked ? 0.24 : 1;
   const soften = opts.quiet ? 0.55 : 1;
-  return clamped * duck * soften;
+  const presetGain = opts.nightShift ? 0.85 : 1;
+  return clamped * duck * soften * presetGain;
+}
+
+export const PREVIEW_FADE_IN = 0.9;
+export const PREVIEW_FADE_OUT = 2.5;
+
+// Smooth fade-in and fade-out envelope so iTunes preview clips never cut abruptly.
+export function edgeEnvelope(currentTime: number, duration: number): number {
+  if (!Number.isFinite(duration) || duration <= 4) return 1;
+  const fadeIn = Math.min(1, Math.max(0, currentTime / PREVIEW_FADE_IN));
+  const remaining = Math.max(0, duration - currentTime);
+  const fadeOut =
+    remaining < PREVIEW_FADE_OUT
+      ? Math.pow(remaining / PREVIEW_FADE_OUT, 1.4)
+      : 1;
+  return Math.min(1, Math.max(0, Math.min(fadeIn, fadeOut)));
 }
 
 let cachedTracks: RadioTrack[] | null = null;

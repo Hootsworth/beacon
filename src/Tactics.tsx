@@ -28,94 +28,38 @@ import { project } from "./City";
 import "./tactics.css";
 type Pair = { g: Game; c: Call };
 const pts = (path: Point[]) => path.map((v) => project(v).join(",")).join(" ");
-export function LinkMap({ g, inspect }: { g: Game; inspect: () => void }) {
+export function LinkMap({ g }: { g: Game }) {
   const o = g.ops,
-    l = o.link,
-    show = o.until > g.clock;
+    l = o.link;
   return (
-    <>
-      <svg
-        className="fieldLines"
-        viewBox="0 0 1600 700"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        {g.calls
-          .filter((c) => c.phase !== "Returning")
-          .map((c) => {
-            const [x, y] = project(sites[c.site]);
-            return (
-              <g
-                key={"fx" + c.id}
-                className="cityFx"
-                transform={"translate(" + x + " " + y + ")"}
-              >
-                {c.type === 0 ? (
-                  <path
-                    fill="#ff7838bb"
-                    d="M-65 16 Q-100 -8 -74 -48 L-70 -17 L-52 -66 Q-24 -12 -45 10Z"
-                  />
-                ) : c.type === 2 ? (
-                  <path fill="#00131ccc" d="M-133 0L0 -54L123 0L0 54Z" />
-                ) : c.type === 9 ? (
-                  <path
-                    stroke="#50deff"
-                    strokeWidth="6"
-                    fill="none"
-                    d="M-95 6q30 -20 60 0t60 0t60 0M-90 22q30 -20 60 0t60 0t60 0"
-                  />
-                ) : c.type === 3 || c.type === 4 ? (
-                  <path
-                    stroke="#ffb753"
-                    strokeWidth="6"
-                    strokeDasharray="12 8"
-                    d="M-100 40L95 -40"
-                  />
-                ) : null}
-              </g>
-            );
-          })}
-        {l && (g.state === "Ready" || g.clock - (l.born ?? 0) < 4) && (
-          <polyline
-            key={l.ids.join("-")}
-            points={pts(l.sites.map((i) => sites[i]))}
-            className="linkWire"
-          />
-        )}
-        {o.closures.map((i) => (
-          <g key={i} transform={"translate(" + project(sites[i]) + ")"}>
-            <path
-              d="M-99 19L-25 -52L99 -19L25 52Z"
-              fill="#ff5d361f"
-              stroke="#ff825d"
-              strokeDasharray="9 4"
-              strokeWidth="3"
-            />
-            <text y="59" x="0">
-              CLOSED
-            </text>
-          </g>
-        ))}
-      </svg>
-      <button className="opsBar" title="Crossed Lines guide" onClick={inspect}>
-        <span>
-          <Zap /> Commands{" "}
-          <b>
-            {o.charges}/{charges(g)}
-          </b>
-        </span>
-        <span>
-          <ShieldAlert /> Threat <b>{o.threat}/3</b>
-        </span>
-        {o.shortcut && <span>Route −25%</span>}
-      </button>
-      {(l || show) && (
-        <button className="incidentStrip" onClick={inspect}>
-          <Link2 />
-          {show ? o.event : chains[l!.kind].name + " · " + l!.won + "/2 safe"}
-        </button>
+    <svg
+      className="fieldLines"
+      viewBox="0 0 1600 700"
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      {l && (g.state === "Ready" || g.clock - (l.born ?? 0) < 4) && (
+        <polyline
+          key={l.ids.join("-")}
+          points={pts(l.sites.map((i) => sites[i]))}
+          className="linkWire"
+        />
       )}
-    </>
+      {o.closures.map((i) => (
+        <g key={i} transform={"translate(" + project(sites[i]) + ")"}>
+          <path
+            d="M-99 19L-25 -52L99 -19L25 52Z"
+            fill="#ff5d361f"
+            stroke="#ff825d"
+            strokeDasharray="9 4"
+            strokeWidth="3"
+          />
+          <text y="59" x="0">
+            CLOSED
+          </text>
+        </g>
+      ))}
+    </svg>
   );
 }
 type Controls = Pair & { commit: () => void; team: number[] };

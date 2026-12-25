@@ -2,9 +2,13 @@ import { test, expect } from "vitest";
 import {
   STATION_NAME,
   PLAYLIST,
+  NIGHT_SHIFT_IDS,
   matchEntry,
   shuffleOrder,
   targetVolume,
+  edgeEnvelope,
+  eligibleIndices,
+  trackQuip,
   loadDispatchTracks,
   resetRadioCache,
 } from "./dispatchRadio";
@@ -83,6 +87,16 @@ test("targetVolume ducks for dialogue, softens when quiet, and zeroes when muted
   ).toBe(0);
 });
 
+test("edgeEnvelope fades previews smoothly in and out", () => {
+  expect(edgeEnvelope(0, 30)).toBe(0);
+  expect(edgeEnvelope(0.45, 30)).toBeCloseTo(0.5);
+  expect(edgeEnvelope(5, 30)).toBe(1);
+  expect(edgeEnvelope(28.75, 30)).toBeCloseTo(Math.pow(0.5, 1.4));
+  expect(edgeEnvelope(30, 30)).toBe(0);
+  expect(edgeEnvelope(1, NaN)).toBe(1);
+  expect(edgeEnvelope(1, 2)).toBe(1);
+});
+
 test("loadDispatchTracks fetches from iTunes lookup and filters to playlist only", async () => {
   resetRadioCache();
   const calls: string[] = [];
@@ -118,4 +132,31 @@ test("loadDispatchTracks fetches from iTunes lookup and filters to playlist only
   expect(tracks[0].title).toBe(PLAYLIST[0].title);
   expect(tracks[0].previewUrl).toBe("https://audio-ssl.itunes.apple.com/first.m4a");
   resetRadioCache();
+});
+
+test("Night Shift preset, track filtering, and song-driven quips", () => {
+  expect(NIGHT_SHIFT_IDS).toHaveLength(10);
+  const allTracks = PLAYLIST.map((p) => ({ id: p.trackId }));
+  const disabled = new Set([1640300200, 1533848809]);
+  const dispatchPool = eligibleIndices(allTracks, "dispatch", disabled);
+  const nightPool = eligibleIndices(allTracks, "nightshift", disabled);
+  expect(dispatchPool).toHaveLength(18);
+  expect(nightPool).toHaveLength(9);
+
+  // targetVolume applies gentler preset gain for Night Shift.
+  expect(
+    targetVolume(0.5, {
+      muted: false,
+      ducked: false,
+      quiet: false,
+      paused: false,
+      nightShift: true,
+    }),
+  ).toBeCloseTo(0.425);
+
+  // trackQuip picks primary speaker when on duty, else fallback.
+  expect(trackQuip(1640300200, [0, 7])?.speaker).toBe(7);
+  expect(trackQuip(1640300200, [0, 1])?.speaker).toBe(0);
+  expect(trackQuip(1640300200, [1, 2])).toBeNull();
+  expect(trackQuip(6778035320, [15, 1])?.speaker).toBe(15);
 });

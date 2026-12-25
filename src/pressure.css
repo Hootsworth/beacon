@@ -31,6 +31,9 @@
 }
 .recap button,
 .hack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   background: #09383c;
   border: 1px solid #59bbae;
   color: #b3ffef;
@@ -73,29 +76,6 @@
   background: none;
   width: auto;
   padding: 0;
-}
-.cityFx {
-  pointer-events: none;
-}
-.cityFx path {
-  animation: districtPulse 1.3s alternate infinite;
-}
-@keyframes districtPulse {
-  from {
-    opacity: 0.5;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.lightweight .cityFx path,
-.reduced .cityFx path {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cityFx path {
-    animation: none;
-  }
 }
 .recap {
   background: #031a20;

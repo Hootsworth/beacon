@@ -24,6 +24,7 @@ import {
   moves,
   travelFactor,
   medals,
+  rivalryState,
   type Move,
 } from "./partners";
 import {
@@ -309,6 +310,7 @@ export type Report = {
   revealed?: number[];
   injured?: number;
   clutch?: boolean;
+  rivalryResolved?: string;
   earned?: string[];
 };
 export const heroes = (): Hero[] =>
@@ -337,6 +339,7 @@ export function fresh(mode: Mode = "Career", seed = Date.now() >>> 0) {
     line: [0, 1, 2, 3, 4, 5, 6, 7],
     spentPairs: [] as string[],
     bonds: {} as Record<string, number>,
+    rivalries: {} as Record<string, number>,
     trust: sites.map(() => 50),
     kits: 2,
     weather: 0,
@@ -385,6 +388,7 @@ export function start(mode: Mode, career?: Game, seed?: number) {
   if (mode === "Endless" && career) {
     g.heroes = structuredClone(career.heroes);
     g.bonds = { ...career.bonds };
+    g.rivalries = { ...career.rivalries };
     g.trust = career.trust.slice();
     g.heroes.forEach((h) => {
       h.rest = 0;
@@ -609,7 +613,14 @@ export function upgrade(g: Game) {
       linkPair(g, 0, g.calls[0], g.calls[2]);
   }
   g.spentPairs ??= [];
+  g.rivalries ??= {};
   g.ops.outcomes ??= [];
+  g.seasonal.dilemma ??= -1;
+  g.seasonal.dilemmaUsed ??= [];
+  g.seasonal.consequences ??= [];
+  g.seasonal.gridShield ??= 0;
+  g.seasonal.intelBonus ??= 0;
+  g.seasonal.blackCircuitSurge ??= false;
   for (const c of g.calls)
     if (c.chase) {
       const legacy = c.chase as typeof c.chase & {
@@ -652,16 +663,25 @@ export const trustSeconds = (g: Game, site: number) =>
   Math.trunc((g.trust[site] - 50) / 10);
 
 export function chemistry(g: Game, i: number, j: number) {
+  const riv = rivalryState(g, i, j);
+  if (riv) {
+    if (!riv.resolved) return -5;
+    return Math.min(14, 8 + (g.bonds[bondKey(i, j)] ?? 0) * 2);
+  }
   return Math.min(
     12,
     (j === (i ^ 1) ? 5 : 0) + (g.bonds[bondKey(i, j)] ?? 0) * 2,
   );
 }
 export function synergy(g: Game, ids: number[]) {
-  return Math.max(
-    0,
-    ...ids.flatMap((i, k) => ids.slice(k + 1).map((j) => chemistry(g, i, j))),
+  if (ids.length < 2) return 0;
+  const pairs = ids.flatMap((i, k) =>
+    ids.slice(k + 1).map((j) => chemistry(g, i, j)),
   );
+  if (!pairs.length) return 0;
+  return pairs.some((v) => v < 0)
+    ? Math.min(...pairs) + Math.max(0, ...pairs)
+    : Math.max(0, ...pairs);
 }
 export function treat(g: Game, i: number) {
   const h = g.heroes[i];
@@ -680,7 +700,7 @@ export const restTime = (g: Game, c: Call, i: number) =>
       (g.heroes[i].gear === 1 ? 3 : 0) +
       (c.relay === i ? 5 : 0) +
       (g.heroes[i].pace === 1 ? 3 : g.heroes[i].pace === 2 ? -3 : 0) -
-      (c.move === "relay" ? 5 : 0) +
+      (c.move === "relay" ? 5 : c.move === "interceptor" ? 7 : 0) +
       stacks(g, 2) * 3 -
       (has(g, 3) ? 2 : 0) +
       (g.mode === "Career" && g.seasonal.morale
@@ -738,10 +758,14 @@ export function chance(g: Game, c: Call, ids: number[]) {
       ? ids.some((i) => g.heroes[i].train === 1 && g.heroes[i].tier === 3)
         ? 10
         : 6
-      : 0) + (c.move ? 0 : synergy(g, ids));
-  return Math.min(
-    100,
-    Math.round(coverage(stats(g, ids, c), target(g, c)) * 100) + bonus,
+      : 0) +
+    (c.move ? (c.move === "flashpoint" ? 15 : 0) : synergy(g, ids));
+  return Math.max(
+    5,
+    Math.min(
+      100,
+      Math.round(coverage(stats(g, ids, c), target(g, c)) * 100) + bonus,
+    ),
   );
 }
 export const busy = (g: Game, i: number) =>
@@ -761,14 +785,23 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
     return false;
   const plan = deployment(g, c, team);
   if (!plan.valid) return false;
+  let interceptorBonus = false;
   if (usePair) {
     const pair = partner(g, team);
-    if (!pair || pair.wins < 5 || pair.used) return false;
+    if (!pair || !pair.unlocked || pair.used) return false;
     if (pair.move === "flyby") {
       const other = otherSite(g, c, sites);
       if (!other) return false;
       other.mapped = true;
       notice(g, "Skywatch · " + brief(other)[0] + " mapped");
+    } else if (pair.move === "flashpoint") {
+      const other = otherSite(g, c, sites);
+      if (other) {
+        other.mapped = true;
+        notice(g, "Flashpoint · " + brief(other)[0] + " mapped");
+      }
+    } else if (pair.move === "interceptor") {
+      interceptorBonus = true;
     }
     c.move = pair.move;
     g.spentPairs.push(pair.key);
@@ -796,7 +829,7 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
   c.goal = target(g, c);
   c.odds = chance(g, c, team);
   c.phase = "Outbound";
-  setRoute(g, c, plan);
+  setRoute(g, c, interceptorBonus ? deployment(g, c, team, plan.route[0]) : plan);
   return true;
 }
 function routeFor(
@@ -833,6 +866,7 @@ function travel(g: Game, c: Call) {
       (c.team.some((i) => g.heroes[i].train === 2) ? 0.7 : 1) *
       (1 - stats(g, c.team, c)[2] * 0.038) *
       travelFactor(g, c.team) *
+      (c.move === "interceptor" ? 0.8 : 1) *
       (g.ops.shortcut ? 0.75 : 1) +
     (road(g, c.route, sites) ? 3 : 0)
   );
@@ -960,6 +994,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
   const delta = g.trust[c.site] - previous;
   g.agency.shift.trust[c.site] += delta;
   let injured: number | undefined;
+  let rivalryResolved: string | undefined;
   const earned: string[] = [];
   const additions: string[] = [],
     revealed: number[] = [];
@@ -967,17 +1002,54 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     additions.push(
       districts[c.site] + " trust " + (delta > 0 ? "+" : "") + delta,
     );
+  const isClutch =
+    ok &&
+    c.team.length >= 2 &&
+    (c.odds <= 70 ||
+      !!c.urgent ||
+      (c.margin ?? Infinity) <= 4 ||
+      !!c.complication ||
+      !!c.linked ||
+      !!c.critical);
   if (ok) {
-    if (c.move === "supply") {
+    if (c.move === "supply" || c.move === "wildfire") {
       g.kits++;
-      additions.push("Supply drop +1 kit");
+      additions.push(
+        c.move === "wildfire"
+          ? "Controlled Burn +1 kit"
+          : "Supply drop +1 kit",
+      );
     }
     const old = synergy(g, c.team);
     c.team.forEach((i, k) =>
       c.team.slice(k + 1).forEach((j) => {
         const key = bondKey(i, j);
         g.bonds[key] = (g.bonds[key] ?? 0) + 1;
-        if (g.bonds[key] === 5)
+        const riv = rivalryState(g, i, j);
+        if (riv && !riv.resolved && isClutch) {
+          g.rivalries ??= {};
+          const nextCount = (g.rivalries[key] ?? 0) + 1;
+          g.rivalries[key] = nextCount;
+          if (nextCount === 3) {
+            rivalryResolved = key;
+            earned.push(
+              "Rivalry resolved · " +
+                names[i] +
+                " + " +
+                names[j] +
+                " unlocked " +
+                moves[riv.def.move][0],
+            );
+            if (g.seasonal.morale) {
+              g.seasonal.spirit[i] = Math.min(2, g.seasonal.spirit[i] + 1);
+              g.seasonal.spirit[j] = Math.min(2, g.seasonal.spirit[j] + 1);
+            }
+          } else {
+            additions.push(
+              names[i] + " + " + names[j] + " rivalry " + nextCount + "/3",
+            );
+          }
+        } else if (!riv && g.bonds[key] === 5) {
           earned.push(
             names[i] +
               " + " +
@@ -986,6 +1058,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
               moves[technique(i, j)][0] +
               " unlocked",
           );
+        }
       }),
     );
     if (synergy(g, c.team) > old)
@@ -1038,7 +1111,12 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       }
     });
   } else {
-    if (c.move !== "guard" && c.team.length && rand(g) < 0.5) {
+    if (
+      c.move !== "guard" &&
+      c.move !== "wildfire" &&
+      c.team.length &&
+      rand(g) < 0.5
+    ) {
       const h = g.heroes[pick(g, c.team)];
       g.agency.shift.injuries++;
       injured = h.id;
@@ -1059,7 +1137,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       additions.push("Emergency backup needed • " + c.critical);
     }
   }
-  if (c.move === "guard") {
+  if (c.move === "guard" || c.move === "wildfire") {
     const patient = c.team.find((i) => g.heroes[i].injury);
     if (patient !== undefined) g.heroes[patient].injury = 0;
     additions.push(
@@ -1108,6 +1186,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       ok &&
       c.team.length >= 2 &&
       (c.odds <= 55 || (c.margin ?? Infinity) <= 3 || !!c.complication),
+    rivalryResolved,
     revealed,
     ok,
     team,
@@ -1142,7 +1221,12 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
   }
 }
 export function tick(g: Game) {
-  if (g.state !== "Live" || g.seasonal.choice.length) return;
+  if (
+    g.state !== "Live" ||
+    g.seasonal.choice.length ||
+    (g.seasonal.dilemma ?? -1) >= 0
+  )
+    return;
   const previousWeatherPeriod = Math.floor(g.clock / 40);
   g.clock = Math.round((g.clock + 0.05) * 20) / 20;
   g.heroes.forEach((h) => {
@@ -1299,6 +1383,8 @@ export function advance(g: Game, boost?: number) {
     g.season++;
     g.agency.covered = [];
     g.agency.rescued = g.agency.recovered = 0;
+    g.seasonal.dilemmaUsed = [];
+    g.seasonal.consequences = (g.seasonal.consequences ?? []).slice(-8);
   }
   setup(g);
 }
@@ -1415,7 +1501,11 @@ function extraCall(
         name === "Redline" ? "Ground" : "Boat",
       );
     }
-    if (name === "Black Circuit" && !g.ops.closures.includes(site))
+    if (
+      name === "Black Circuit" &&
+      (g.seasonal.gridShield ?? 0) <= 0 &&
+      !g.ops.closures.includes(site)
+    )
       g.ops.closures.push(site);
   } else c.brief = story;
   c.left = 18;
@@ -1458,7 +1548,21 @@ function settleLink(g: Game, c: Call, ok: boolean, notes: string[]) {
   if (ok) l.won++;
   else {
     l.lost++;
-    ops.threat = Math.min(3, ops.threat + 1);
+    if ((g.seasonal.gridShield ?? 0) > 0) {
+      g.seasonal.gridShield = Math.max(0, g.seasonal.gridShield - 1);
+      say("Grid shield absorbed Black Circuit surge");
+    } else {
+      ops.threat = Math.min(3, ops.threat + 1);
+    }
+  }
+  if (g.seasonal.blackCircuitSurge) {
+    g.seasonal.blackCircuitSurge = false;
+    if ((g.seasonal.gridShield ?? 0) <= 0) {
+      ops.threat = Math.min(3, ops.threat + 1);
+      say("Black Circuit surge · +1 threat");
+    } else {
+      say("Substation shield blocked Black Circuit surge");
+    }
   }
   const idx = l.ids.indexOf(c.id),
     other = g.calls.find((v) => v.id === l.ids[1 - idx]);

@@ -9,29 +9,61 @@ const point = ([x, y]: number[]) => ({
 });
 function Courier({ pos, enemy = false }: { pos: number[]; enemy?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const cubeRef = useRef<HTMLDivElement>(null);
   const previous = useRef(pos);
-  // Interpolate in board coordinates so every hop follows the tilted wire.
+  const orient = useRef<DOMMatrix | null>(null);
+  // Interpolate in board coordinates and tumble the cube 90 degrees toward each hop.
   useLayoutEffect(() => {
     const el = ref.current!,
+      cube = cubeRef.current!,
       [x, y] = previous.current;
     if (x === pos[0] && y === pos[1]) return;
     previous.current = pos;
+    const dxCell = pos[0] - x,
+      dyCell = pos[1] - y;
+    const prevMat = orient.current ?? new DOMMatrix();
+    let ax = 0,
+      ay = 0;
+    if (Math.abs(dxCell) >= Math.abs(dyCell)) {
+      ay = dxCell > 0 ? 90 : -90;
+    } else {
+      ax = dyCell > 0 ? -90 : 90;
+    }
+    const nextMat = new DOMMatrix().rotate(ax, ay, 0).multiply(prevMat);
+    orient.current = nextMat;
     if (
       document.body.classList.contains("reduced") ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    ) {
+      cube.style.transform = nextMat.toString();
       return;
+    }
     const w = el.parentElement!.offsetWidth,
       h = el.parentElement!.offsetHeight;
     const dx = ((x - pos[0]) * w) / 9,
       dy = ((y - pos[1]) * h) / 4;
+    const duration = enemy ? 350 : 210;
+    const easing = "cubic-bezier(.25,.75,.3,1)";
     el.animate(
       [
         { transform: "translate3d(" + dx + "px," + dy + "px,0)" },
         { transform: "translate3d(0,0,0)" },
       ],
-      { duration: enemy ? 350 : 205, easing: "cubic-bezier(.25,.7,.2,1)" },
+      { duration, easing },
     );
+    const midMat = new DOMMatrix()
+      .translate(0, 0, 7)
+      .rotate(ax * 0.5, ay * 0.5, 0)
+      .multiply(prevMat);
+    cube.animate(
+      [
+        { transform: prevMat.toString() },
+        { transform: midMat.toString() },
+        { transform: nextMat.toString() },
+      ],
+      { duration, easing },
+    );
+    cube.style.transform = nextMat.toString();
   }, [pos, enemy]);
   return (
     <div
@@ -41,11 +73,14 @@ function Courier({ pos, enemy = false }: { pos: number[]; enemy?: boolean }) {
     >
       <div className="footprint" />
       <div className="chip">
-        <i />
-        <i />
-        <i />
-        <i />
-        <b />
+        <div className="chipCube" ref={cubeRef}>
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <b />
+        </div>
       </div>
     </div>
   );

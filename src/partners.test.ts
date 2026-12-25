@@ -7,6 +7,8 @@ import {
   setup,
   upgrade,
   chance,
+  chemistry,
+  synergy,
   deployment,
   type Call,
   type Game,
@@ -113,4 +115,57 @@ test("Slipstream requires three late interceptions and a partner", () => {
   for (let i = 0; i < 3; i++) mastery(jet, c, [2, 2, 2, 2, 2]);
   expect(travelFactor(g, [7])).toBe(1);
   expect(travelFactor(g, [7, 1])).toBe(0.85);
+});
+test("rival pairs start at -5% chemistry and resolve after 3 clutch saves", () => {
+  const g = live();
+  expect(chemistry(g, 0, 1)).toBe(-5);
+  expect(synergy(g, [0, 1])).toBe(-5);
+  expect(partner(g, [0, 1])?.unlocked).toBe(false);
+  g.rivalries["0-1"] = 2;
+  const c = g.calls[0]; // linked call -> clutch
+  expect(send(g, c.id, [0, 1], true)).toBe(false);
+  expect(send(g, c.id, [0, 1])).toBe(true);
+  win(g, c);
+  expect(g.rivalries["0-1"]).toBe(3);
+  expect(g.log[0].rivalryResolved).toBe("0-1");
+  expect(g.log[0].earned?.join()).toMatch(/Rivalry resolved.*Flashpoint/);
+  expect(chemistry(g, 0, 1)).toBeGreaterThanOrEqual(8);
+  expect(partner(g, [0, 1])).toMatchObject({
+    move: "flashpoint",
+    unlocked: true,
+    used: false,
+  });
+});
+test("Flashpoint maps nearest call and adds +15% odds even solo site", () => {
+  const g = live();
+  g.rivalries["0-1"] = 3;
+  g.heroes.forEach((h) => h.stats.fill(2));
+  const c = g.calls[0];
+  const base = chance(g, c, [0, 1]) - chemistry(g, 0, 1);
+  expect(send(g, c.id, [0, 1], true)).toBe(true);
+  expect(c.move).toBe("flashpoint");
+  expect(c.odds).toBe(Math.min(100, base + 15));
+  expect(g.calls[2].mapped).toBe(true);
+});
+test("Interceptor cuts travel by 20% and rest by 7s", () => {
+  const g = live();
+  g.rivalries["6-7"] = 3;
+  const c = g.calls[0];
+  const normalEta = deployment(g, c, [6, 7]).eta;
+  expect(send(g, c.id, [6, 7], true)).toBe(true);
+  expect(c.total).toBeCloseTo(normalEta * 0.8);
+  expect(restTime(g, c, 6)).toBe(3);
+});
+test("Controlled Burn heals injury and grants +1 med kit on success", () => {
+  const g = live();
+  g.line = [10, 15, 0, 1, 2, 3, 4, 5];
+  g.owned = g.line.slice();
+  g.rivalries["10-15"] = 3;
+  g.heroes[10].injury = 45;
+  const kitsBefore = g.kits;
+  const c = g.calls[0];
+  expect(send(g, c.id, [10, 15], true)).toBe(true);
+  win(g, c);
+  expect(g.heroes[10].injury).toBe(0);
+  expect(g.kits).toBe(kitsBefore + 1);
 });
