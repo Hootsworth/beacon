@@ -8,6 +8,7 @@ import {
   Radio,
   RotateCcw,
   SkipForward,
+  TriangleAlert,
   VolumeX,
   X,
 } from "lucide-react";
@@ -257,8 +258,28 @@ export type RadioSnapshot = {
 };
 
 const listeners = new Set<() => void>();
+let easDuck = false;
 const isDucked = () =>
-  !!(voice && !voice.paused && !voice.ended) || banterPlaying;
+  easDuck || !!(voice && !voice.paused && !voice.ended) || banterPlaying;
+
+export function setEasDuck(active: boolean) {
+  if (easDuck === active) return;
+  easDuck = active;
+  if (active) pulse("eas");
+  mix();
+}
+
+export function broadcastNews(tag: string, text: string) {
+  if (banterActive() || (voice && !voice.paused && !voice.ended)) return;
+  window.dispatchEvent(
+    new CustomEvent("comms", {
+      detail: { speaker: -1, tag, text, step: 1, total: 1 },
+    }),
+  );
+  window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent("comms", { detail: null }));
+  }, 5200);
+}
 
 function currentTrack(): RadioTrack | null {
   const idx = queue[queuePos];
@@ -798,8 +819,8 @@ export function SettingsPanel({
   const reduced = document.body.classList.contains("reduced");
   return (
     <div className="settingsView">
-      <section className="settingsCard" aria-label="Audio and radio">
-        <div className="settingsCardHead">
+      <section className="settingsBay" aria-label="Audio and radio">
+        <div className="settingsBayHead">
           <h3>Audio &amp; radio</h3>
           <button
             type="button"
@@ -812,13 +833,14 @@ export function SettingsPanel({
               radio(0);
             }}
           >
-            <Radio size={14} aria-hidden /> Radio check
+            <Radio size={13} aria-hidden /> Radio check
           </button>
         </div>
         <DispatchRadio variant="panel" />
         <div className="mixerGrid">
           {(["music", "voice", "fx"] as Bus[]).map((k) => {
-            const label = k === "music" ? "Music" : k === "voice" ? "Voice" : "Effects";
+            const label =
+              k === "music" ? "Music" : k === "voice" ? "Voice" : "Effects";
             const raw = Number(localStorage[k] ?? defaults[k]);
             const pct = muted ? 0 : Math.round(raw * 100);
             return (
@@ -839,9 +861,10 @@ export function SettingsPanel({
           })}
         </div>
       </section>
-      <section className="settingsCard" aria-label="Preferences">
-        <div className="settingsCardHead">
-          <h3>Preferences</h3>
+      <section className="prefSheet" aria-label="Preferences">
+        <div className="prefBar">
+          <span>Preferences</span>
+          <b>Local profile</b>
         </div>
         <div className="toggleGrid">
           {(
@@ -870,7 +893,9 @@ export function SettingsPanel({
             <input
               type="checkbox"
               checked={localStorage.chatter !== "off"}
-              onChange={(e) => change("chatter", e.target.checked ? "on" : "off")}
+              onChange={(e) =>
+                change("chatter", e.target.checked ? "on" : "off")
+              }
             />
             <span className="toggleMeta">
               <strong>Hero dialogue</strong>
@@ -894,7 +919,9 @@ export function SettingsPanel({
             </span>
           </label>
           {morale && (
-            <label className={"toggleRow" + (morale.disabled ? " isDisabled" : "")}>
+            <label
+              className={"toggleRow" + (morale.disabled ? " isDisabled" : "")}
+            >
               <input
                 type="checkbox"
                 checked={morale.checked}
@@ -1141,8 +1168,10 @@ function StationDrawer({
 
 export function DispatchRadio({
   variant = "header",
+  eas = false,
 }: {
   variant?: "header" | "hub" | "panel";
+  eas?: boolean;
 }) {
   const [snap, setSnap] = useState<RadioSnapshot>(() => radioState());
   const [open, setOpen] = useState(false);
@@ -1254,7 +1283,8 @@ export function DispatchRadio({
           "radioBar radio-" +
           variant +
           (snap.playing ? " onAir" : "") +
-          (snap.source === "off" ? " isOff" : "")
+          (snap.source === "off" ? " isOff" : "") +
+          (eas && variant === "header" ? " eas" : "")
         }
         aria-label={STATION_NAME}
       >
@@ -1277,7 +1307,15 @@ export function DispatchRadio({
           title="Click to switch: Dispatch Radio · Game music · Off"
           onClick={cycleSource}
         >
-          <small>{label}</small>
+          <small>
+            {eas && variant === "header" ? (
+              <>
+                <TriangleAlert size={11} aria-hidden /> EAS Override
+              </>
+            ) : (
+              label
+            )}
+          </small>
           <span className="radioLine">
             <strong>{title}</strong>
             {artist && <em> · {artist}</em>}
@@ -1489,18 +1527,34 @@ export function playBanter(turns: BanterTurn[]) {
 }
 
 export function pulse(
-  kind: "key" | "move" | "collect" | "success" | "error",
+  kind: "key" | "move" | "collect" | "success" | "error" | "stamp" | "eas",
   step = 0,
 ) {
   const ctx = context,
     volume = level("fx");
   if (!ctx || !volume || document.hidden) return;
+  if (kind === "stamp") {
+    const t = ctx.currentTime;
+    const thud = ctx.createOscillator(),
+      gain = ctx.createGain();
+    thud.type = "triangle";
+    thud.frequency.setValueAtTime(165, t);
+    thud.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.min(0.6, volume * 0.9), t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    thud.connect(gain).connect(ctx.destination);
+    thud.start(t);
+    thud.stop(t + 0.15);
+    return;
+  }
   const freq = {
     move: [350, 510],
     key: [570 + step * 110],
     collect: [690, 1060],
     success: [520, 790, 1120, 1580],
     error: [195, 118],
+    eas: [853, 960],
   }[kind];
   freq.forEach((hz, i) => {
     const t = ctx.currentTime + i * (kind === "move" ? 0.035 : 0.08),

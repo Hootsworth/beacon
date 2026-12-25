@@ -38,7 +38,15 @@ import {
   at,
   type Chase,
 } from "./crossed";
-import { agency, shift, modifier, record } from "./agency";
+import { agency, shift, modifier, record, extraction } from "./agency";
+import {
+  alloyInjuryImmune,
+  isRefreshed,
+  mentorshipPair,
+  nimbusIgnoresStorm,
+  quirkOdds,
+  veilAutoScout,
+} from "./workplace";
 import { landing, inside } from "./ball";
 export const names =
   "Lux Rumble Veil Alloy Pulse Solstice Sentry Jet Geode Nimbus Grove Vixen Argent Surge Echo Cinder".split(
@@ -311,6 +319,7 @@ export type Report = {
   injured?: number;
   clutch?: boolean;
   rivalryResolved?: string;
+  mentorship?: [number, number];
   earned?: string[];
 };
 export const heroes = (): Hero[] =>
@@ -538,6 +547,8 @@ export const scout = (g: Game, ids: number[]) =>
         traits[i] === 4,
     )) &&
   ids.some((i) => traits[i] === 4 && g.heroes[i].wins);
+export const scoutCall = (g: Game, ids: number[], c: Call) =>
+  scout(g, ids) || veilAutoScout(c, ids);
 export function stats(g: Game, ids: number[], c?: Call) {
   if (!ids.length) return [0, 0, 0, 0, 0];
   // Include the proposed backup in the same modifiers as a deployed team.
@@ -554,7 +565,8 @@ export function stats(g: Game, ids: number[], c?: Call) {
             s +
             Math.max(1, g.heroes[i].stats[j] - Number(!!g.heroes[i].injury)) +
             modifier(g.heroes[i], j, reinforced, c) +
-            Number(g.heroes[i].wins > 0 && traits[i] === j),
+            Number(g.heroes[i].wins > 0 && traits[i] === j) +
+            Number(isRefreshed(g, i)),
           0,
         ) +
           g.boost.filter((v) => v === j).length -
@@ -621,6 +633,9 @@ export function upgrade(g: Game) {
   g.seasonal.gridShield ??= 0;
   g.seasonal.intelBonus ??= 0;
   g.seasonal.blackCircuitSurge ??= false;
+  g.seasonal.memo ??= null;
+  g.seasonal.refreshed ??= [];
+  g.seasonal.pulseBonusUsed ??= false;
   for (const c of g.calls)
     if (c.chase) {
       const legacy = c.chase as typeof c.chase & {
@@ -753,19 +768,18 @@ export function reinforce(g: Game, c: Call, i: number) {
   return true;
 }
 export function chance(g: Game, c: Call, ids: number[]) {
+  const goal = target(g, c);
   const bonus =
     (ids.some((i) => g.heroes[i].train === 1)
       ? ids.some((i) => g.heroes[i].train === 1 && g.heroes[i].tier === 3)
         ? 10
         : 6
       : 0) +
+    quirkOdds(g, c, ids, goal) +
     (c.move ? (c.move === "flashpoint" ? 15 : 0) : synergy(g, ids));
   return Math.max(
     5,
-    Math.min(
-      100,
-      Math.round(coverage(stats(g, ids, c), target(g, c)) * 100) + bonus,
-    ),
+    Math.min(100, Math.round(coverage(stats(g, ids, c), goal) * 100) + bonus),
   );
 }
 export const busy = (g: Game, i: number) =>
@@ -862,7 +876,7 @@ function travel(g: Game, c: Call) {
       (c.route.length === 2 ? 0.58 : 1 - g.agency.rooms[3] * 0.05) *
       (has(g, 0) ? 0.85 : 1) *
       (mod(g) === 2 ? 1.3 : 1) *
-      [1, 1.35, 1.2, 1][g.weather] *
+      (nimbusIgnoresStorm(g, c.team) ? 1 : [1, 1.35, 1.2, 1][g.weather]) *
       (c.team.some((i) => g.heroes[i].train === 2) ? 0.7 : 1) *
       (1 - stats(g, c.team, c)[2] * 0.038) *
       travelFactor(g, c.team) *
@@ -995,6 +1009,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
   g.agency.shift.trust[c.site] += delta;
   let injured: number | undefined;
   let rivalryResolved: string | undefined;
+  let mentorship: [number, number] | undefined;
   const earned: string[] = [];
   const additions: string[] = [],
     revealed: number[] = [];
@@ -1072,6 +1087,23 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       g.money += mod(g) === 3 ? 200 : 100;
       g.agency.shift.pay += mod(g) === 3 ? 200 : 100;
       g.rankXP++;
+      if (c.team.includes(1) && (c.type === 7 || c.type === 8) && g.money >= 25) {
+        g.money -= 25;
+        additions.push("Rumble · −$25 door repair");
+      }
+      if (c.team.includes(5)) {
+        const prevT = g.trust[c.site];
+        g.trust[c.site] = Math.min(100, prevT + 2);
+        if (g.trust[c.site] > prevT) {
+          g.agency.shift.trust[c.site] += g.trust[c.site] - prevT;
+          additions.push("Solstice · +2 trust");
+        }
+      }
+      if (c.team.includes(11) && c.odds <= 70) {
+        g.money += 35;
+        g.agency.shift.pay += 35;
+        additions.push("Vixen · +$35 side bet");
+      }
       if (c.recruit >= 0) {
         const steps = ++g.agency.chain[c.recruit - 11];
         additions.push(
@@ -1081,6 +1113,29 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
               : " • rescue 1/2"),
         );
       }
+    }
+    if (
+      c.team.includes(4) &&
+      extraction(c) &&
+      !g.seasonal.pulseBonusUsed
+    ) {
+      g.seasonal.pulseBonusUsed = true;
+      g.kits++;
+      additions.push("Pulse · +1 med kit");
+    }
+    const mentorPair = mentorshipPair(g, c.team);
+    if (mentorPair) {
+      mentorship = [mentorPair.mentor, mentorPair.rookie];
+      const rookie = g.heroes[mentorPair.rookie];
+      if (rookie.level < 31) {
+        rookie.xp++;
+        if (rookie.xp >= 3) {
+          rookie.xp = 0;
+          rookie.level++;
+          rookie.points++;
+        }
+      }
+      additions.push("Mentorship · " + names[mentorPair.rookie] + " +1 XP");
     }
     c.team.forEach((i) => {
       const h = g.heroes[i];
@@ -1118,10 +1173,12 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       rand(g) < 0.5
     ) {
       const h = g.heroes[pick(g, c.team)];
-      g.agency.shift.injuries++;
-      injured = h.id;
-      h.injury = 55;
-      additions.push(names[h.id] + " injured • −1 to each stat for 55s");
+      if (!alloyInjuryImmune(c, h.id)) {
+        g.agency.shift.injuries++;
+        injured = h.id;
+        h.injury = 55;
+        additions.push(names[h.id] + " injured • −1 to each stat for 55s");
+      }
     }
     g.missed++;
     g.rep = Math.max(
@@ -1187,6 +1244,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       c.team.length >= 2 &&
       (c.odds <= 55 || (c.margin ?? Infinity) <= 3 || !!c.complication),
     rivalryResolved,
+    mentorship,
     revealed,
     ok,
     team,

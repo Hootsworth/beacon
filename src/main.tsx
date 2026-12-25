@@ -5,6 +5,15 @@ import { HardCallModal } from "./HardCall";
 import { checkDilemma, resolveDilemma, popCallback } from "./dilemmas";
 import { RIVALRIES, rivalryState } from "./partners";
 import { trackQuip, type RadioTrack } from "./dispatchRadio";
+import { easActive, pickNewsFlash } from "./broadcast";
+import {
+  BREAK_GRUMBLES,
+  MENTOR_BANTER,
+  isRefreshed,
+  mentorshipPair,
+  needsBreak,
+} from "./workplace";
+import { broadcastNews, setEasDuck } from "./radio";
 import {
   ShiftBrief,
   Challenges,
@@ -90,6 +99,9 @@ import {
   Radio,
   Star,
   Check,
+  Coffee,
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 import {
   type Game,
@@ -107,7 +119,7 @@ import {
   synergy,
   send,
   stats,
-  scout,
+  scoutCall,
   target,
   busy,
   decide,
@@ -701,7 +713,7 @@ function App({ save: s }: { save: Save }) {
         ? send(g, call.id, chosen, usePair)
         : reinforce(g, call, chosen[0]))
     ) {
-      const team = call.team.slice();
+    const team = call.team.slice();
       close();
       if (call.support === chosen[0]) backupLine(chosen[0]);
       else {
@@ -710,6 +722,8 @@ function App({ save: s }: { save: Save }) {
             team.slice(k + 1).map((j) => rivalryState(g, i, j)),
           )
           .find((r) => r && !r.resolved);
+        const tiredHero = team.find((i) => needsBreak(g, i));
+        const mentor = mentorshipPair(g, team);
         if (rivPair && localStorage.chatter !== "off") {
           effect("send");
           const lines =
@@ -717,6 +731,22 @@ function App({ save: s }: { save: Save }) {
               (rivPair.count + call.id) % rivPair.def.tense.length
             ];
           playBanter(lines.map(([speaker, text]) => ({ speaker, text })));
+        } else if (tiredHero !== undefined && localStorage.chatter !== "off") {
+          effect("send");
+          playBanter([
+            {
+              speaker: tiredHero,
+              text: BREAK_GRUMBLES[(tiredHero + call.id) % BREAK_GRUMBLES.length],
+            },
+          ]);
+        } else if (mentor && localStorage.chatter !== "off") {
+          effect("send");
+          const [mLine, rLine] =
+            MENTOR_BANTER[(mentor.mentor + call.id) % MENTOR_BANTER.length];
+          playBanter([
+            { speaker: mentor.mentor, text: mLine },
+            { speaker: mentor.rookie, text: rLine },
+          ]);
         } else {
           radio(2);
         }
@@ -755,7 +785,9 @@ function App({ save: s }: { save: Save }) {
   const last = useRef(0),
     acc = useRef(0),
     nextBanterAt = useRef(0),
-    seenBanter = useRef(new Set<string>());
+    seenBanter = useRef(new Set<string>()),
+    nextNewsAt = useRef(0),
+    seenNews = useRef(new Set<string>());
   const action = useRef(() => {});
   action.current = () => {
     const now = performance.now(),
@@ -786,6 +818,20 @@ function App({ save: s }: { save: Save }) {
         if (cb) {
           playBanter([{ speaker: cb.speaker, text: cb.text }]);
           commit();
+        }
+      }
+      if (
+        g.clock >= 22 &&
+        now >= nextNewsAt.current &&
+        !banterActive() &&
+        localStorage.captions === "yes"
+      ) {
+        const flash = pickNewsFlash(g, seenNews.current);
+        if (flash) {
+          broadcastNews(flash.tag, flash.text);
+          nextNewsAt.current = now + 35000;
+        } else {
+          nextNewsAt.current = now + 15000;
         }
       }
     }
@@ -1042,12 +1088,19 @@ function App({ save: s }: { save: Save }) {
   }, []);
   const [caption, setCaption] = useState("");
   const [comms, setComms] = useState<
-    (BanterTurn & { step: number; total: number }) | null
+    (BanterTurn & { step: number; total: number; tag?: string }) | null
   >(null);
+  const eas = !home && easActive(g);
+  useEffect(() => {
+    setEasDuck(eas);
+  }, [eas]);
   const lastTrackQuipAt = useRef(0);
   const quippedTracks = useRef(new Set<number>());
   useEffect(() => {
-    if (g.clock < 1) quippedTracks.current.clear();
+    if (g.clock < 1) {
+      quippedTracks.current.clear();
+      nextNewsAt.current = 0;
+    }
   }, [g.day, g.season]);
   useEffect(() => {
     let quipTimer = 0;
@@ -1255,7 +1308,7 @@ function App({ save: s }: { save: Save }) {
               </small>
               {g.mode === "Career" ? "$" + g.money : g.rep + "%"}
             </div>
-            <DispatchRadio variant="header" />
+            <DispatchRadio variant="header" eas={eas} />
             <button
               className="icon"
               title="Cloud saves"
@@ -1513,17 +1566,29 @@ function App({ save: s }: { save: Save }) {
             </div>
             {comms &&
               localStorage.captions === "yes" &&
-              localStorage.chatter !== "off" && (
+              (comms.speaker < 0 || localStorage.chatter !== "off") && (
                 <div
-                  className="comms"
+                  className={"comms" + (comms.speaker < 0 ? " news" : "")}
                   role="status"
                   aria-live="polite"
-                  key={comms.speaker + "-" + comms.step}
+                  key={comms.speaker + "-" + comms.step + "-" + (comms.tag ?? "")}
                 >
-                  <Face id={comms.speaker} />
+                  {comms.speaker < 0 ? (
+                    <span className="newsTile" aria-hidden>
+                      <Radio size={18} />
+                    </span>
+                  ) : (
+                    <Face id={comms.speaker} />
+                  )}
                   <div>
                     <small>
-                      {names[comms.speaker]} <span>· COMMS</span>
+                      {comms.speaker < 0 ? (
+                        comms.tag ?? "FM 94.7 NEWS"
+                      ) : (
+                        <>
+                          {names[comms.speaker]} <span>· COMMS</span>
+                        </>
+                      )}
                     </small>
                     <p>{comms.text}</p>
                   </div>
@@ -1688,6 +1753,18 @@ function App({ save: s }: { save: Save }) {
                         />
                       </span>
                     )}
+                    {state === "Ready" && needsBreak(g, i) && (
+                      <span className="breakSlip" title="Requested a break">
+                        <Coffee size={10} aria-hidden /> Break
+                      </span>
+                    )}
+                    {state === "Ready" &&
+                      !needsBreak(g, i) &&
+                      isRefreshed(g, i) && (
+                        <span className="freshSlip" title="Refreshed (+1 all stats)">
+                          <Sparkles size={10} aria-hidden /> +1
+                        </span>
+                      )}
                     <i>
                       {a.points ? (
                         <Plus
@@ -1818,7 +1895,7 @@ function App({ save: s }: { save: Save }) {
                   a={stats(g, selected, call)}
                   ghost={potential ? stats(g, potential, call) : undefined}
                   b={
-                    call.mapped || (!blind(g) && scout(g, selected))
+                    call.mapped || (!blind(g) && scoutCall(g, selected, call))
                       ? target(g, call)
                       : undefined
                   }
@@ -1973,10 +2050,20 @@ function App({ save: s }: { save: Save }) {
                         );
                       return null;
                     })()}
+                  {(() => {
+                    const m = mentorshipPair(g, potential ?? selected);
+                    return m ? (
+                      <p className="mentorNote">
+                        <GraduationCap size={14} aria-hidden /> Mentorship ·{" "}
+                        {names[m.rookie]} +1 bonus XP
+                      </p>
+                    ) : null;
+                  })()}
                   {supporting && canSupport(call) && (
                     <small>Select one available hero for backup</small>
                   )}
-                  {(call.mapped || (!blind(g) && scout(g, selected))) && (
+                  {(call.mapped ||
+                    (!blind(g) && scoutCall(g, selected, call))) && (
                     <p>Cyan outline · Scouted targets</p>
                   )}
                 </div>
@@ -2000,7 +2087,14 @@ function App({ save: s }: { save: Save }) {
             />
           ) : (
             <div
-              className={"dialog" + (page === "System" ? " settingsDialog" : "")}
+              className={
+                "dialog" +
+                (page === "System"
+                  ? " settingsDialog"
+                  : page === "Call log"
+                    ? " caseLogDialog"
+                    : "")
+              }
               role="dialog"
             >
               {page && page !== "Conflict" && (
@@ -2008,7 +2102,9 @@ function App({ save: s }: { save: Save }) {
                   <X />
                 </button>
               )}
-              {page && <h2>{page === "System" ? "Settings" : page}</h2>}
+              {page && page !== "System" && page !== "Call log" && (
+                <h2>{page}</h2>
+              )}
               {page === "Briefing" && (
                 <ShiftBrief
                   g={g}
@@ -2075,26 +2171,70 @@ function App({ save: s }: { save: Save }) {
                 </>
               )}
               {page === "Call log" && (
-                <>
-                  {!g.log.length && <p>No reports yet.</p>}
-                  {g.log.map((r, i) => (
-                    <button className="wide" key={i} onClick={() => view(r)}>
-                      {r.id && g.results.some((a) => a.id === r.id) ? (
-                        "Completed"
-                      ) : r.ok ? (
-                        <Check size={14} strokeWidth={2.5} aria-hidden />
-                      ) : (
-                        <X size={14} strokeWidth={2.5} aria-hidden />
-                      )}{" "}
-                      {r.title} ·{" "}
-                      {r.site !== undefined ? districts[r.site] : ""}{" "}
-                      <ChevronRight />
-                    </button>
-                  ))}
-                </>
+                <div className="caseBinder">
+                  <div className="caseHead">
+                    <span className="caseStampBadge">OPS LOG</span>
+                    <div>
+                      <h2>Call log</h2>
+                      <small>Mistral Bay case file binder</small>
+                    </div>
+                  </div>
+                  <div className="caseSheet">
+                    <div className="caseBar">
+                      <span>Filed incident slips</span>
+                      <b>{g.log.length} on record</b>
+                    </div>
+                    <div className="caseList">
+                      {!g.log.length && (
+                        <p className="caseEmpty">No reports filed yet.</p>
+                      )}
+                      {g.log.map((r, i) => {
+                        const unread =
+                          !!r.id && g.results.some((a) => a.id === r.id);
+                        const stamp = unread
+                          ? "unread"
+                          : r.clutch
+                            ? "clutch"
+                            : r.ok
+                              ? "resolved"
+                              : "missed";
+                        return (
+                          <button
+                            className={"caseSlip " + stamp}
+                            key={i}
+                            onClick={() => view(r)}
+                          >
+                            <span className="caseNo">
+                              {String(g.log.length - i).padStart(2, "0")}
+                            </span>
+                            <span className="caseMain">
+                              <strong>{r.title}</strong>
+                              <small>
+                                {r.site !== undefined ? districts[r.site] : "Field"}
+                                {r.crew?.length
+                                  ? " · " +
+                                    r.crew.map((id) => names[id]).join(" + ")
+                                  : ""}
+                                {r.odds ? " · " + r.odds + "% odds" : ""}
+                              </small>
+                            </span>
+                            <em className={"caseInk " + stamp}>{stamp}</em>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               )}
               {page === "System" && (
-                <>
+                <div className="consoleShell">
+                  <div className="consoleHead">
+                    <span className="consoleStamp">SYS 01</span>
+                    <div>
+                      <h2>Settings</h2>
+                      <small>Beacon dispatch console</small>
+                    </div>
+                  </div>
                   <div
                     className="settingsTabs"
                     role="tablist"
@@ -2133,54 +2273,59 @@ function App({ save: s }: { save: Save }) {
                       }
                     />
                   ) : (
-                    <div className="guideGrid">
-                      <section className="settingsCard">
-                        <h3>Controls</h3>
-                        <dl className="keyList">
-                          <div>
-                            <dt>1–8</dt>
-                            <dd>Select hero</dd>
-                          </div>
-                          <div>
-                            <dt>Enter</dt>
-                            <dd>Dispatch selected team</dd>
-                          </div>
-                          <div>
-                            <dt>Space</dt>
-                            <dd>Pause or resume shift</dd>
-                          </div>
-                          <div>
-                            <dt>Esc</dt>
-                            <dd>Close open panel</dd>
-                          </div>
-                          <div>
-                            <dt>Drag</dt>
-                            <dd>Drop a ready hero onto a map marker</dd>
-                          </div>
-                        </dl>
-                      </section>
-                      <section className="settingsCard">
-                        <h3>Field ops</h3>
-                        <ul className="guideList">
-                          <li>
-                            Match the team&apos;s gold radar outline to each
-                            call&apos;s clues before the circle empties.
-                          </li>
-                          <li>
-                            Click an active incident to add one reinforcement.
-                            White dashes preview the hovered team.
-                          </li>
-                          <li>
-                            Win together to earn up to +12% chemistry. Injured
-                            heroes lose 1 point per skill until treated in the
-                            roster.
-                          </li>
-                          <li>
-                            Blue trails head out; yellow trails return. Click
-                            weather on the map to inspect district trust.
-                          </li>
-                        </ul>
-                      </section>
+                    <div className="guideSheet">
+                      <div className="prefBar">
+                        <span>Field operations manual</span>
+                        <b>Sector 01</b>
+                      </div>
+                      <div className="guideGrid">
+                        <section className="guideCol">
+                          <h3>Controls</h3>
+                          <dl className="keyList">
+                            <div>
+                              <dt>1–8</dt>
+                              <dd>Select hero</dd>
+                            </div>
+                            <div>
+                              <dt>Enter</dt>
+                              <dd>Dispatch selected team</dd>
+                            </div>
+                            <div>
+                              <dt>Space</dt>
+                              <dd>Pause or resume shift</dd>
+                            </div>
+                            <div>
+                              <dt>Esc</dt>
+                              <dd>Close open panel</dd>
+                            </div>
+                            <div>
+                              <dt>Drag</dt>
+                              <dd>Drop a ready hero onto a map marker</dd>
+                            </div>
+                          </dl>
+                        </section>
+                        <section className="guideCol">
+                          <h3>Field ops</h3>
+                          <ul className="guideList">
+                            <li>
+                              Match the team&apos;s gold radar outline to each
+                              call&apos;s clues before the circle empties.
+                            </li>
+                            <li>
+                              Click an active incident to add one reinforcement.
+                              White dashes preview the hovered team.
+                            </li>
+                            <li>
+                              Win together to earn up to +12% chemistry. Rivals
+                              flip after 3 clutch saves.
+                            </li>
+                            <li>
+                              Bench burned-out heroes asking for a break to bring
+                              them back Refreshed (+1 all stats).
+                            </li>
+                          </ul>
+                        </section>
+                      </div>
                     </div>
                   )}
                   <div className="settingsFooter">
@@ -2194,7 +2339,7 @@ function App({ save: s }: { save: Save }) {
                       <Cloud size={14} aria-hidden /> Save settings
                     </button>
                   </div>
-                </>
+                </div>
               )}
               {page === "Saves" && (
                 <>

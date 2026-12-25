@@ -15,7 +15,10 @@ import {
   HeartPulse,
   Eye,
   Building2,
+  Coffee,
+  Sparkles,
 } from "lucide-react";
+import { isRefreshed, needsBreak } from "./workplace";
 import {
   names,
   conditions,
@@ -110,24 +113,60 @@ export function ShiftBrief({
         </div>
       </div>
       <div className="dutyStrip">
-        {g.line.slice(0, capacity(g)).map((i) => (
-          <span key={i}>
-            <span className="face" style={portrait(i)} />
-            {names[i]}
-            {contract && p.morale && (
-              <small>
-                F{p.fatigue[i]} · M{p.spirit[i]}
-              </small>
-            )}
-          </span>
-        ))}
+        {g.line.slice(0, capacity(g)).map((i) => {
+          const restReq = needsBreak(g, i);
+          const freshHero = isRefreshed(g, i);
+          return (
+            <span
+              key={i}
+              className={
+                restReq ? "breakReq" : freshHero ? "freshHero" : undefined
+              }
+            >
+              <span className="face" style={portrait(i)} />
+              {restReq && (
+                <em className="dutyBadge break">
+                  <Coffee size={10} aria-hidden /> Break
+                </em>
+              )}
+              {freshHero && !restReq && (
+                <em className="dutyBadge fresh">
+                  <Sparkles size={10} aria-hidden /> +1
+                </em>
+              )}
+              {names[i]}
+              {contract && p.morale && (
+                <small>
+                  F{p.fatigue[i]} · M{p.spirit[i]}
+                </small>
+              )}
+            </span>
+          );
+        })}
       </div>
       {contract && (
         <>
+          {p.memo && (
+            <aside className="stickyNote" aria-label="Hero desk memo">
+              <span className="stickyPin" aria-hidden />
+              <span className="face" style={portrait(p.memo.hero)} aria-hidden />
+              <div className="stickyBody">
+                <small>
+                  Memo from {names[p.memo.hero]} · {p.memo.title}
+                </small>
+                <p>&ldquo;{p.memo.note}&rdquo;</p>
+                <b>
+                  Reward · {p.memo.reward}
+                  {p.memo.done ? " (Done)" : p.memo.failed ? " (Missed)" : ""}
+                </b>
+              </div>
+            </aside>
+          )}
           {p.morale && (
             <p>
               Fatigue above 2 adds rest time. Each morale point cuts it by 1s.
-              Rest a hero to clear 3 fatigue.
+              Bench a hero asking for a break to bring them back Refreshed (+1
+              all stats).
             </p>
           )}
           <div className="deskLabel">

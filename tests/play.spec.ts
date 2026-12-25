@@ -115,7 +115,7 @@ test("preview, drag, reinforce and replay a completed call", async ({
   await p.keyboard.press("Escape");
   await p.locator('[title="Call log"]').click();
   await p
-    .locator(".dialog .wide")
+    .locator(".dialog .caseSlip")
     .filter({ hasText: "Dock fire" })
     .first()
     .click();

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { award } from "./records";
 import { heroLine, effect, stopSelection } from "./radio";
+import { QUIRKS } from "./workplace";
 import { iconsByStat } from "./Terminal";
 import { useEffect, useState, type ComponentType } from "react";
 import {
@@ -473,6 +474,11 @@ export function Roster({
               )}
               {panel === 2 && (
                 <>
+                  <h4>Workplace quirk</h4>
+                  <div className="quirkCard">
+                    <strong>{QUIRKS[i].name}</strong>
+                    <span>{QUIRKS[i].summary}</span>
+                  </div>
                   <h4>Equipment · choose one</h4>
                   {gear.slice(0, 7 + a.rooms[5]).map((item, k) => (
                     <button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Trophy,
   Award,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   Lock,
 } from "lucide-react";
+import { pulse } from "./radio";
 import {
   names,
   sites,
@@ -94,8 +95,18 @@ export function Honors({ g }: { g: Game }) {
         ? 2
         : 1
     : 0;
+  const stampLabel = won
+    ? ["", "On the board", "Commendation", "Perfect shift"][stars]
+    : "Under review";
+  useEffect(() => {
+    const t = window.setTimeout(() => pulse("stamp"), 140);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <section className={"honors " + (won ? "" : "afterAction")}>
+      <div className={"deskStamp " + (won ? (stars === 3 ? "perfect" : "pass") : "review")}>
+        {stampLabel}
+      </div>
       <div className="awardTag">
         {won ? <Trophy /> : <ShieldCheck />} {g.mode} · Shift{" "}
         {String(g.day).padStart(2, "0")} /{" "}
@@ -195,11 +206,20 @@ export function ShiftComplete({
       </div>
       {tab === "overview" ? (
         <div className="shiftOverview">
-          {(g.seasonal.signed >= 0 || g.seasonal.date || unlocks.length > 0) && (
+          {(g.seasonal.signed >= 0 ||
+            g.seasonal.date ||
+            g.seasonal.memo?.done ||
+            unlocks.length > 0) && (
             <div className="shiftHighlights">
               {g.seasonal.signed >= 0 && (
                 <span className="pillChip">
                   <ContractStatus g={g} />
+                </span>
+              )}
+              {g.seasonal.memo?.done && (
+                <span className="pillChip goldChip">
+                  <Star size={13} fill="currentColor" aria-hidden /> Memo honored ·{" "}
+                  {names[g.seasonal.memo.hero]}
                 </span>
               )}
               {g.seasonal.date && (

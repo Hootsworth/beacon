@@ -1,4 +1,10 @@
 import type { Call, Game } from "./game";
+import {
+  evaluateMemo,
+  needsBreak,
+  pickMemo,
+  type ShiftMemo,
+} from "./workplace";
 export const contracts = [
   ["Clean sweep", "Resolve every call", 800],
   ["Ground operations", "Complete the shift without flying", 400],
@@ -121,6 +127,9 @@ export function season(seed: number) {
     gridShield: 0,
     intelBonus: 0,
     blackCircuitSurge: false,
+    memo: null as ShiftMemo | null,
+    refreshed: [] as number[],
+    pulseBonusUsed: false,
   };
 }
 export const has = (g: Game, k: number) => g.seasonal.perks.includes(k);
@@ -162,11 +171,15 @@ export function nextRound(g: Game) {
       ? Math.max(0, (p.intelBonus ?? 0) - 1)
       : (p.intelBonus ?? 0),
     blackCircuitSurge: !!p.blackCircuitSurge,
+    refreshed: completedRound ? (p.refreshed ?? []) : (p.refreshed ?? []),
+    pulseBonusUsed: false,
+    memo: null as ShiftMemo | null,
   });
   p.startScore = g.score;
   p.district = g.trust.indexOf(Math.min(...g.trust));
   g.seed = p.seed;
   g.ops.charges = charges(g);
+  p.memo = g.mode === "Career" && !p.practice ? pickMemo(g) : null;
 }
 export function accept(g: Game, n: number) {
   const p = g.seasonal;
@@ -227,28 +240,59 @@ export function finish(g: Game) {
       g.money += p.paid;
       g.agency.shift.pay += p.paid;
     }
-    if (p.morale)
+    if (p.morale) {
+      const nextRefreshed: number[] = [];
+      const groveWorked = g.agency.shift.reports.some(
+        (r) => r.crew?.includes(10) && (r.crew?.length ?? 0) >= 2,
+      );
+      const calmOnDuty = g.line.includes(10) || g.line.includes(4);
       g.heroes.forEach((h) => {
         const row = g.agency.shift.rows[h.id],
           worked = row.away >= 1;
+        const wasBurnedOut = needsBreak(g, h.id);
         const pairs = g.agency.shift.reports.filter(
           (r) => r.ok && r.crew?.includes(h.id) && r.crew.length > 1,
         ).length;
         const losses = g.agency.shift.reports.filter(
           (r) => !r.ok && r.crew?.includes(h.id),
         ).length;
+        if (wasBurnedOut && !worked) {
+          p.fatigue[h.id] = 0;
+          p.spirit[h.id] = Math.max(0, p.spirit[h.id]);
+          nextRefreshed.push(h.id);
+          return;
+        }
+        const extraFatigue =
+          h.id === 15 && worked && !calmOnDuty ? 1 : 0;
+        const groveRelief =
+          groveWorked &&
+          worked &&
+          h.id !== 10 &&
+          g.agency.shift.reports.some(
+            (r) => r.crew?.includes(h.id) && r.crew?.includes(10),
+          )
+            ? 1
+            : 0;
         p.fatigue[h.id] = Math.max(
           0,
           Math.min(
             5,
-            p.fatigue[h.id] + (worked ? (row.away >= 60 ? 2 : 1) : -3),
+            p.fatigue[h.id] +
+              (worked
+                ? Math.max(0, (row.away >= 60 ? 2 : 1) + extraFatigue - groveRelief)
+                : -3),
           ),
         );
+        const spiritDelta =
+          h.id === 8 ? Math.max(0, Math.sign(pairs - losses)) : Math.sign(pairs - losses);
         p.spirit[h.id] = Math.max(
           -2,
-          Math.min(2, p.spirit[h.id] + Math.sign(pairs - losses)),
+          Math.min(2, p.spirit[h.id] + spiritDelta),
         );
       });
+      p.refreshed = nextRefreshed;
+    }
+    evaluateMemo(g);
   }
   if (g.mode === "Roguelike" && g.state === "Break") {
     p.draft = true;
