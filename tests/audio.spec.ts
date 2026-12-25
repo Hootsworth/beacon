@@ -1,22 +1,62 @@
 import { test, expect } from "@playwright/test";
-test("Beacon map, soundtrack, selection, captions and mute", async ({
+test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
   page: p,
   browserName,
 }) => {
   const files: string[] = [];
+  const itunesRequests: string[] = [];
   p.on("response", (r) => {
-    if (r.ok()) files.push(new URL(r.url()).pathname);
+    if (r.ok() && r.url().startsWith("http://127.0.0.1:4173"))
+      files.push(new URL(r.url()).pathname);
+  });
+  await p.route("https://itunes.apple.com/**", (route) => {
+    itunesRequests.push(route.request().url());
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        resultCount: 2,
+        results: [
+          {
+            trackId: 1640300200,
+            trackName: "Radio",
+            artistName: "Bershy",
+            previewUrl: "http://127.0.0.1:4173/cue0.wav",
+          },
+          {
+            trackId: 1533848809,
+            trackName: "Kissing Someone Else",
+            artistName: "Caroline Kingsbury",
+            previewUrl: "http://127.0.0.1:4173/cue1.wav",
+          },
+        ],
+      }),
+    });
   });
   await p.goto("http://127.0.0.1:4173/");
   await p.getByText("Continue as guest").click();
-  await expect.poll(() => files).toContain("/bay.mp3");
+  await expect.poll(() => itunesRequests.length).toBeGreaterThan(0);
+  expect(itunesRequests[0]).toContain("https://itunes.apple.com/lookup?id=");
+  await expect(p.locator(".dispatchRadio").first()).toContainText(
+    "Dispatch Radio",
+  );
+  const firstTrack = await p
+    .locator(".dispatchRadio strong")
+    .first()
+    .textContent();
+  await p.getByRole("button", { name: "Next track" }).first().click();
+  await expect(p.locator(".dispatchRadio strong").first()).not.toHaveText(
+    firstTrack!,
+  );
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByLabel("Music").fill("0.12");
   await p.getByLabel("Subtitles").check();
   await p.keyboard.press("Escape");
   await p.getByRole("button", { name: "Career", exact: true }).click();
   await expect(p.locator("header .brand svg.wordmark")).toBeVisible();
-  await expect.poll(() => files).toContain("/shift.mp3");
+  await expect(p.locator(".map .dispatchRadio")).toBeVisible();
+  expect(files).not.toContain("/bay.mp3");
+  expect(files).not.toContain("/shift.mp3");
   await p.screenshot({ path: "test-results/" + browserName + "-beacon.png" });
   await p.locator(".marker").first().click();
   await p.keyboard.press("1");

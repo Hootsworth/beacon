@@ -17,6 +17,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { type Game, type Mode, rank } from "./game";
+import { DispatchRadio } from "./radio";
 function Fist({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -243,6 +244,7 @@ export function Dashboard({
       <div className="hubBody">
         <div className="hubHeading">
           <h1>Operations</h1>
+          <DispatchRadio compact />
           <span>
             Agency rank {rank(career)} &nbsp; / &nbsp; ${career.money}
           </span>

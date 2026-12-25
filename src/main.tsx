@@ -36,6 +36,7 @@ import {
   effect,
   radio,
   SettingsPanel,
+  DispatchRadio,
 } from "./radio";
 import { trajectory } from "./ball";
 import {
@@ -1192,6 +1193,7 @@ function App({ save: s }: { save: Save }) {
             <div className="location">
               <Radio size={17} /> MISTRAL BAY <span> / SECTOR 01</span>
             </div>
+            <DispatchRadio compact className="mapRadio" />
             <div className={"atmosphere sky" + g.weather} />
             <button
               className="weather"

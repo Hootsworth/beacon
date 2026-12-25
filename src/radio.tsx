@@ -1,7 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Pause, Play, Radio, SkipForward } from "lucide-react";
 import { names } from "./game";
 import { replies } from "./lines";
 import type { BanterTurn } from "./banter";
+import {
+  STATION_NAME,
+  loadDispatchTracks,
+  shuffleOrder,
+  targetVolume,
+  type RadioTrack,
+} from "./dispatchRadio";
 
 const lines = [
   "Beacon online. All units standing by.",
@@ -16,86 +24,232 @@ const level = (bus: Bus) =>
   localStorage.mute === "yes" ? 0 : Number(localStorage[bus] ?? defaults[bus]);
 type Track = "bay" | "shift";
 let context: AudioContext | undefined,
-  musicGain: GainNode | undefined,
   track: Track | undefined,
-  quiet = false,
-  intensity = false;
-const loops = new Map<
-  Track,
-  { gain: GainNode; source: AudioBufferSourceNode }
->();
-const loading = new Set<Track>();
+  quiet = false;
 let voice: HTMLAudioElement | undefined, fx: HTMLAudioElement | undefined;
-function mix() {
-  if (!musicGain || !context) return;
-  if (!level("music")) {
-    musicGain.gain.cancelScheduledValues(context.currentTime);
-    musicGain.gain.setValueAtTime(0, context.currentTime);
+
+// Dispatch Radio streams iTunes preview clips exclusively for the curated playlist.
+let station: HTMLAudioElement | undefined,
+  tracks: RadioTrack[] = [],
+  queue: number[] = [],
+  queuePos = -1,
+  lastTrackIdx = -1,
+  stationLoading = false,
+  stationPaused = false,
+  stationError = "",
+  skipErrors = 0,
+  rampFrame = 0,
+  userActivated = false;
+
+export type RadioSnapshot = {
+  station: string;
+  track: RadioTrack | null;
+  playing: boolean;
+  paused: boolean;
+  loading: boolean;
+  ducked: boolean;
+  error: string;
+  count: number;
+};
+
+const listeners = new Set<() => void>();
+const isDucked = () =>
+  !!(voice && !voice.paused && !voice.ended) || banterPlaying;
+
+function currentTrack(): RadioTrack | null {
+  const idx = queue[queuePos];
+  return idx !== undefined ? (tracks[idx] ?? null) : null;
+}
+
+export function radioState(): RadioSnapshot {
+  return {
+    station: STATION_NAME,
+    track: currentTrack(),
+    playing: !!station && !station.paused && !station.ended && !!track,
+    paused: stationPaused,
+    loading: stationLoading,
+    ducked: isDucked(),
+    error: stationError,
+    count: tracks.length,
+  };
+}
+
+function emitRadio() {
+  listeners.forEach((fn) => fn());
+}
+
+export function subscribeRadio(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+function rampVolume(el: HTMLAudioElement, to: number, instant = false) {
+  cancelAnimationFrame(rampFrame);
+  const goal = Math.min(1, Math.max(0, to));
+  if (instant || Math.abs(el.volume - goal) < 0.004) {
+    el.volume = goal;
     return;
   }
-  const duck = voice && !voice.paused ? 0.27 : 1;
-  musicGain.gain.setTargetAtTime(
-    level("music") * duck * (quiet ? 0.52 : 1),
-    context.currentTime,
-    0.11,
-  );
+  const from = el.volume,
+    start = performance.now(),
+    duration = goal < from ? 120 : 240;
+  function step(now: number) {
+    const t = Math.min(1, (now - start) / duration);
+    el.volume = from + (goal - from) * t;
+    if (t < 1 && station === el) rampFrame = requestAnimationFrame(step);
+  }
+  rampFrame = requestAnimationFrame(step);
 }
-async function score() {
-  const ctx = context;
-  if (!ctx || !musicGain) return;
-  mix();
-  const wanted = track;
-  if (wanted && level("music") && !loops.has(wanted) && !loading.has(wanted)) {
-    loading.add(wanted);
-    try {
-      const response = await fetch("/" + wanted + ".mp3");
-      if (!response.ok) throw Error("Music unavailable");
-      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-      const gain = ctx.createGain(),
-        source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(gain);
-      gain.connect(musicGain);
-      gain.gain.value = 0;
-      source.start();
-      loops.set(wanted, { gain, source });
-    } catch {
-      /* Leave the game playable if sound is unavailable. */
-    } finally {
-      loading.delete(wanted);
+
+function mix() {
+  if (!station) {
+    emitRadio();
+    return;
+  }
+  const wanted = targetVolume(level("music"), {
+    muted: localStorage.mute === "yes",
+    ducked: isDucked(),
+    quiet,
+    paused: stationPaused || !track || document.hidden,
+  });
+  if (wanted <= 0) {
+    rampVolume(station, 0, true);
+    if (!station.paused) station.pause();
+  } else {
+    if (station.paused && station.src && userActivated) {
+      station.play().catch(() => {});
     }
+    rampVolume(station, wanted);
   }
-  // Recheck the current screen after decoding so a late load cannot replace a new track.
-  for (const [name, { gain, source }] of loops) {
-    gain.gain.setTargetAtTime(name === track ? 1 : 0, ctx.currentTime, 0.22);
-    source.playbackRate.setTargetAtTime(
-      name === "shift" && intensity && !quiet ? 1.065 : 1,
-      ctx.currentTime,
-      0.7,
-    );
+  emitRadio();
+}
+
+function ensureQueue() {
+  if (!tracks.length) return false;
+  if (queuePos < 0 || queuePos >= queue.length) {
+    queue = shuffleOrder(tracks.length, lastTrackIdx);
+    queuePos = 0;
+  }
+  return true;
+}
+
+function startCurrentTrack() {
+  if (!ensureQueue()) return;
+  const idx = queue[queuePos];
+  const item = tracks[idx];
+  if (!item) return;
+  lastTrackIdx = idx;
+  stationError = "";
+  if (!station) {
+    station = new Audio();
+    station.preload = "auto";
+    station.onplaying = () => {
+      skipErrors = 0;
+      stationError = "";
+      emitRadio();
+    };
+    station.onpause = () => emitRadio();
+    station.onended = () => nextTrack(true);
+    station.onerror = () => {
+      if (!tracks.length) return;
+      skipErrors++;
+      if (skipErrors >= tracks.length) {
+        stationError = "Offline — reconnect for Dispatch Radio";
+        emitRadio();
+        return;
+      }
+      nextTrack(true);
+    };
+  }
+  if (station.src !== item.previewUrl) {
+    station.src = item.previewUrl;
+  }
+  const wanted = targetVolume(level("music"), {
+    muted: localStorage.mute === "yes",
+    ducked: isDucked(),
+    quiet,
+    paused: stationPaused || !track || document.hidden,
+  });
+  station.volume = wanted;
+  if (wanted > 0 && userActivated) {
+    station.play().catch(() => {
+      /* Autoplay gate will retry on the next user gesture. */
+    });
+  }
+  emitRadio();
+}
+
+export function nextTrack(auto = false) {
+  if (!tracks.length) {
+    void score();
+    return;
+  }
+  if (!auto) skipErrors = 0;
+  queuePos++;
+  if (queuePos >= queue.length) {
+    queue = shuffleOrder(tracks.length, lastTrackIdx);
+    queuePos = 0;
+  }
+  startCurrentTrack();
+}
+
+export function toggleRadio() {
+  userActivated = true;
+  stationPaused = !stationPaused;
+  if (!stationPaused && !tracks.length) {
+    void score();
+    return;
+  }
+  if (!stationPaused && !station?.src) {
+    startCurrentTrack();
+    return;
+  }
+  mix();
+}
+
+async function score() {
+  mix();
+  if (!track || stationPaused || document.hidden || !level("music")) return;
+  if (tracks.length) {
+    if (!station?.src) startCurrentTrack();
+    else mix();
+    return;
+  }
+  if (stationLoading) return;
+  stationLoading = true;
+  stationError = "";
+  emitRadio();
+  try {
+    tracks = await loadDispatchTracks();
+    stationLoading = false;
+    if (track && !stationPaused && !document.hidden) startCurrentTrack();
+    else emitRadio();
+  } catch {
+    stationLoading = false;
+    stationError = "Offline — Dispatch Radio unavailable";
+    emitRadio();
   }
 }
+
 export function soundtrack(
   next: Track | undefined,
   soft: boolean,
-  urgent = false,
+  _urgent = false,
 ) {
-  intensity = urgent;
   track = next;
   quiet = soft;
   void score();
 }
+
 function activate() {
-  if (!window.AudioContext) return;
-  if (!context) {
-    context = new AudioContext();
-    musicGain = context.createGain();
-    musicGain.gain.value = 0;
-    musicGain.connect(context.destination);
-    void score();
+  userActivated = true;
+  if (window.AudioContext) {
+    if (!context) context = new AudioContext();
+    if (context.state === "suspended") void context.resume().catch(() => {});
   }
-  if (context.state === "suspended") void context.resume().catch(() => {});
+  void score();
 }
 window.addEventListener("keydown", activate);
 window.addEventListener("pointerdown", (e) => {
@@ -274,6 +428,73 @@ export function SettingsPanel({
       >
         Radio check
       </button>
+      <DispatchRadio />
+    </div>
+  );
+}
+
+export function DispatchRadio({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  const [snap, setSnap] = useState<RadioSnapshot>(() => radioState());
+  useEffect(() => subscribeRadio(() => setSnap(radioState())), []);
+  const label = snap.error
+    ? snap.error
+    : snap.loading && !snap.track
+      ? "Tuning Dispatch Radio..."
+      : snap.track
+        ? snap.track.title
+        : "Standby";
+  const artist = snap.track && !snap.error ? snap.track.artist : "";
+  return (
+    <div
+      className={
+        "dispatchRadio" +
+        (compact ? " compact" : "") +
+        (snap.playing ? " onAir" : "") +
+        (snap.ducked ? " ducked" : "") +
+        (className ? " " + className : "")
+      }
+      aria-label={STATION_NAME}
+    >
+      <span className="stationBadge">
+        <Radio size={14} />
+        {snap.playing && (
+          <span className="eq" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+      </span>
+      <div className="trackMeta" title={artist ? label + " — " + artist : label}>
+        <small>{STATION_NAME}</small>
+        <strong>{label}</strong>
+        {artist && <span>{artist}</span>}
+      </div>
+      <div className="radioBtns">
+        <button
+          type="button"
+          aria-label={snap.paused ? "Play Dispatch Radio" : "Pause Dispatch Radio"}
+          title={snap.paused ? "Play Dispatch Radio" : "Pause Dispatch Radio"}
+          onClick={toggleRadio}
+        >
+          {snap.paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
+        </button>
+        <button
+          type="button"
+          aria-label="Next track"
+          title="Next track"
+          disabled={!snap.count && !snap.loading}
+          onClick={() => nextTrack()}
+        >
+          <SkipForward size={14} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -381,6 +602,7 @@ export function cancelBanter() {
   }
   if (!banterPlaying) return;
   banterPlaying = false;
+  mix();
   window.dispatchEvent(new CustomEvent("comms", { detail: null }));
 }
 export function playBanter(turns: BanterTurn[]) {
@@ -393,6 +615,7 @@ export function playBanter(turns: BanterTurn[]) {
     return;
   cancelBanter();
   banterPlaying = true;
+  mix();
   function turn(i: number) {
     if (i >= turns.length || document.hidden || localStorage.chatter === "off")
       return cancelBanter();
