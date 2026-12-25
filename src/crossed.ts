@@ -60,6 +60,7 @@ export const chains = [
   },
 ];
 export type Chase = {
+  vehicle?: "Rail" | "Air" | "Boat" | "Ground";
   path: Point[];
   start: number;
   end: number;
@@ -70,6 +71,8 @@ export type Chase = {
 };
 export function operations(threat = 0, round = 0) {
   return {
+    hackSettled: false,
+    hacked: false,
     charges: 2,
     outcomes: [] as { site: number; ok: boolean }[],
     threat,
@@ -113,15 +116,39 @@ export function road(g: Game, route: Point[], sites: Point[]) {
     });
   });
 }
-export function chasePath([x, y]: Point, clock: number, left: number): Chase {
+export function chasePath(
+  [x, y]: Point,
+  clock: number,
+  left: number,
+  vehicle: Chase["vehicle"] = "Ground",
+): Chase {
   const dx = x > 0 ? -1 : 1,
     dy = y >= 1 ? -1 : 1;
   return {
-    path: [
-      [x, y],
-      [x + dx, y + dy],
-      [x + 2 * dx, y + dy * 1.55],
-    ],
+    vehicle,
+    path:
+      vehicle === "Rail"
+        ? [
+            [x, y],
+            [x + 3 * dx, y],
+          ]
+        : vehicle === "Boat"
+          ? [
+              [x, y],
+              [x + 0.4 * dx, y + dy],
+              [x + 1.6 * dx, y + dy],
+              [x + 2 * dx, y + 2 * dy],
+            ]
+          : vehicle === "Air"
+            ? [
+                [x, y],
+                [x + 3 * dx, y + 2 * dy],
+              ]
+            : [
+                [x, y],
+                [x + dx, y + dy],
+                [x + 2 * dx, y + dy * 1.55],
+              ],
     start: clock,
     end: clock + left,
   };
@@ -133,7 +160,8 @@ export function chaseFrac(m: Chase, clock: number): number {
   const fromTime = m.resume?.time ?? m.start;
   if (m.meet !== undefined && m.spotFrac !== undefined) {
     const span = m.meet - fromTime;
-    const t = span <= 0 ? 1 : Math.min(1, Math.max(0, (clock - fromTime) / span));
+    const t =
+      span <= 0 ? 1 : Math.min(1, Math.max(0, (clock - fromTime) / span));
     return fromFrac + (m.spotFrac - fromFrac) * t;
   }
   const span = end - fromTime;

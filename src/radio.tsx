@@ -18,7 +18,8 @@ type Track = "bay" | "shift";
 let context: AudioContext | undefined,
   musicGain: GainNode | undefined,
   track: Track | undefined,
-  quiet = false;
+  quiet = false,
+  intensity = false;
 const loops = new Map<
   Track,
   { gain: GainNode; source: AudioBufferSourceNode }
@@ -66,10 +67,21 @@ async function score() {
     }
   }
   // Recheck the current screen after decoding so a late load cannot replace a new track.
-  for (const [name, { gain }] of loops)
+  for (const [name, { gain, source }] of loops) {
     gain.gain.setTargetAtTime(name === track ? 1 : 0, ctx.currentTime, 0.22);
+    source.playbackRate.setTargetAtTime(
+      name === "shift" && intensity && !quiet ? 1.065 : 1,
+      ctx.currentTime,
+      0.7,
+    );
+  }
 }
-export function soundtrack(next: Track | undefined, soft: boolean) {
+export function soundtrack(
+  next: Track | undefined,
+  soft: boolean,
+  urgent = false,
+) {
+  intensity = urgent;
   track = next;
   quiet = soft;
   void score();
@@ -88,7 +100,11 @@ function activate() {
 window.addEventListener("keydown", activate);
 window.addEventListener("pointerdown", (e) => {
   activate();
-  if ((e.target as Element).closest("button")) effect("click");
+  if (
+    !(e.target as Element).closest(".relayBoard") &&
+    (e.target as Element).closest("button")
+  )
+    effect("click");
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -123,6 +139,7 @@ let priorityUntil = 0,
   pending = 0;
 const count = replies.map(() => 0);
 function speak(text: string, file?: string) {
+  cancelBanter();
   voice?.pause();
   voice = file ? play(file, "voice") : undefined;
   if (voice) {
@@ -156,6 +173,7 @@ export function cancelPick() {
 }
 export function radio(i: number) {
   const now = performance.now();
+  if (i !== 3 && banterActive()) return;
   if (i === 2) effect("send");
   if (i === lastRadio && now - lastAt < 6500) return;
   if (
@@ -184,6 +202,7 @@ export function SettingsPanel({
   function change(k: string, v: string) {
     localStorage[k] = v;
     if (localStorage.mute === "yes") {
+      cancelBanter();
       voice?.pause();
       fx?.pause();
     } else {
@@ -239,6 +258,7 @@ export function SettingsPanel({
           priorityUntil = 0;
           lastAt = lastPick = -Infinity;
           cancelPick();
+          cancelBanter();
           radio(0);
         }}
       >
@@ -287,7 +307,7 @@ export function injuryLine(i: number, medicOnDuty: boolean) {
   });
 }
 export function clutchLine(a: number, b: number) {
-  // Match existing radio takes to the speakers. Other crews use written banter.
+  // Use only recorded replies from the two heroes on scene.
   const exchange = [
     [4, 1, 5, 1],
     [12, 0, 14, 0],
@@ -309,12 +329,17 @@ export function clutchLine(a: number, b: number) {
     return;
   }
   chatter(() => {
-    speak(names[a] + " · You saw that opening too?");
-    chatter(() => speak(names[b] + " · I knew you’d get there."), 1650);
+    const reply = (id: number) => {
+      if (id === 9) chirp();
+      else speak(names[id] + " · " + replies[id][0], "hero" + id + "-0");
+    };
+    reply(a);
+    chatter(() => reply(b), 1650);
   });
 }
 
-let banterTimers: number[] = [];
+let waitReply = 0,
+  dialogue: HTMLAudioElement | undefined;
 let banterPlaying = false;
 function chirp() {
   const fxLevel = level("fx");
@@ -336,38 +361,91 @@ function chirp() {
 }
 export const banterActive = () => banterPlaying;
 export function cancelBanter() {
-  if (!banterTimers.length && !banterPlaying) return;
-  banterTimers.forEach((id) => clearTimeout(id));
-  banterTimers = [];
+  clearTimeout(waitReply);
+  if (dialogue) {
+    dialogue.onended = dialogue.onerror = null;
+    dialogue.pause();
+    if (voice === dialogue) voice = undefined;
+    dialogue = undefined;
+    mix();
+  }
+  if (!banterPlaying) return;
   banterPlaying = false;
   window.dispatchEvent(new CustomEvent("comms", { detail: null }));
 }
 export function playBanter(turns: BanterTurn[]) {
-  if (!turns.length || localStorage.chatter === "off" || document.hidden)
+  if (
+    !turns.length ||
+    performance.now() < priorityUntil ||
+    performance.now() - lastPick < 2500 ||
+    (voice && !voice.paused && !voice.ended)
+  )
     return;
-  const now = performance.now();
-  if (now < priorityUntil || now - lastPick < 2500) return;
   cancelBanter();
   banterPlaying = true;
-  const stepMs = 2900;
-  turns.forEach((turn, idx) => {
-    const id = window.setTimeout(() => {
-      if (localStorage.chatter === "off" || document.hidden) {
-        cancelBanter();
-        return;
-      }
-      chirp();
-      window.dispatchEvent(
-        new CustomEvent("comms", {
-          detail: { ...turn, step: idx + 1, total: turns.length },
-        }),
-      );
-    }, idx * stepMs);
-    banterTimers.push(id);
+  function turn(i: number) {
+    if (i >= turns.length || document.hidden || localStorage.chatter === "off")
+      return cancelBanter();
+    const line = turns[i];
+    window.dispatchEvent(
+      new CustomEvent("comms", {
+        detail: { ...line, step: i + 1, total: turns.length },
+      }),
+    );
+    const advance = () => turn(i + 1);
+    if (!line.clip || !level("voice")) {
+      if (!line.clip) chirp();
+      waitReply = window.setTimeout(advance, line.clip ? 3200 : 1100);
+      return;
+    }
+    const a = (dialogue = voice = new Audio("/" + line.clip));
+    a.volume = level("voice");
+    a.onplaying = mix;
+    a.onended = () => {
+      if (dialogue !== a) return;
+      mix();
+      waitReply = window.setTimeout(advance, 190);
+    };
+    a.onerror = () => {
+      if (dialogue === a) cancelBanter();
+    };
+    a.play().catch(() => {
+      if (dialogue === a) cancelBanter();
+    });
+  }
+  turn(0);
+}
+
+export function pulse(
+  kind: "key" | "move" | "collect" | "success" | "error",
+  step = 0,
+) {
+  const ctx = context,
+    volume = level("fx");
+  if (!ctx || !volume || document.hidden) return;
+  const freq = {
+    move: [350, 510],
+    key: [570 + step * 110],
+    collect: [690, 1060],
+    success: [520, 790, 1120, 1580],
+    error: [195, 118],
+  }[kind];
+  freq.forEach((hz, i) => {
+    const t = ctx.currentTime + i * (kind === "move" ? 0.035 : 0.08),
+      duration = kind === "move" ? 0.055 : 0.17;
+    const tone = ctx.createOscillator(),
+      gain = ctx.createGain();
+    tone.type = kind === "error" ? "sawtooth" : "triangle";
+    tone.frequency.setValueAtTime(hz, t);
+    tone.frequency.exponentialRampToValueAtTime(
+      hz * (kind === "error" ? 0.55 : 1.05),
+      t + duration,
+    );
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume * 0.24, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start(t);
+    tone.stop(t + duration);
   });
-  const endId = window.setTimeout(
-    () => cancelBanter(),
-    (turns.length - 1) * stepMs + 3100,
-  );
-  banterTimers.push(endId);
 }

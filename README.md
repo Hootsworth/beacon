@@ -6,6 +6,10 @@
 
 ![Mistral Bay with linked emergencies, a courier route and eight active heroes](docs/Crossed-Lines.png)
 
+## Update 4 · City Under Pressure
+
+Take control of a [signal relay](docs/Field-Manual.md#hack-relay) once per shift. Repair three bridges with arrow sequences to buy a team 12 seconds and reveal the target. Listen for the active squad on the radio, watch for rival crews and review the route map after a shift. On a miss, check whether a different hero could have caught the same ball.
+
 ## Your first shift
 
 Enter any callsign or continue as a guest. Choose **Career** and open **Dock fire**. The clock slows to quarter speed while you compare teams. Look for Vigor to lift the beam and Mobility to reach the crew. Send your team, then watch what happens to **Signal lost** across the bay.

@@ -1,3 +1,4 @@
+import { variant, rival } from "./pressure";
 import { records } from "./records";
 import {
   season,
@@ -257,6 +258,8 @@ export type Call = {
   relay?: number;
   chase?: Chase;
   sentAt?: number;
+  outcome?: string;
+  options?: { from: number; to: number; shape: number[] }[];
   urgent?: boolean;
   hops?: number;
   margin?: number;
@@ -278,12 +281,20 @@ export type Call = {
   complication?: string;
   goal?: number[];
   supportDuration?: number;
+  supportAt?: number;
   supportRoute?: Point[];
   support?: number;
   crossing?: number;
 };
 export type Report = {
   title: string;
+  time?: number;
+  depart?: number;
+  trace?: Point[];
+  kind?: number;
+  backup?: Point[];
+  backupAt?: number;
+  comparison?: { from: number; to: number; shape: number[] };
   id?: number;
   site?: number;
   pos?: Point;
@@ -425,7 +436,12 @@ export function setup(g: Game) {
     ][kind];
     spawn(g, site, type);
     const pursuit = g.calls[1];
-    pursuit.chase ??= chasePath(sites[site], g.clock, pursuit.left);
+    pursuit.chase ??= chasePath(
+      sites[site],
+      g.clock,
+      pursuit.left,
+      type === 3 ? "Rail" : "Ground",
+    );
     if (type === 7)
       pursuit.brief = [
         "Getaway van",
@@ -704,6 +720,7 @@ export function reinforce(g: Game, c: Call, i: number) {
     return false;
   c.team.push(i);
   c.support = i;
+  c.supportAt = g.clock;
   c.supportRoute = routeFor(g, destination(c), [i]);
   if (c.supportRoute.length === 2) g.seasonal.flown = true;
   recordChoice(g, "backup", c.id, [i]);
@@ -763,6 +780,14 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
     returning.team = returning.team.filter((i) => i !== team[0]);
     if (!returning.team.length) g.calls.splice(g.calls.indexOf(returning), 1);
   }
+  c.options = team.flatMap((from, index) =>
+    g.line.flatMap((to) => {
+      if (team.includes(to) || busy(g, to) || !available(g, c, to)) return [];
+      const alt = team.map((v, i) => (i === index ? to : v));
+      if (!deployment(g, c, alt).valid) return [];
+      return [{ from, to, shape: stats(g, alt, c) }];
+    }),
+  );
   c.sentAt = g.clock;
   c.urgent = c.left <= 8;
   if (plan.route.length === 2) g.seasonal.flown = true;
@@ -1042,9 +1067,35 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     );
   }
   if (c.move) additions.push(moves[c.move][0]);
+  if (ok && c.outcome) additions.push(c.outcome);
+  if (c.critical && !c.rescue) {
+    const remaining = g.calls.filter(
+      (v) => v !== c && v.critical && !v.rescue && v.phase === "Open",
+    );
+    for (const other of remaining) {
+      const bonus = ok ? 6 : -4;
+      other.total += bonus;
+      other.left = Math.max(1, other.left + bonus);
+      if (ok && c.type === 12) other.mapped = true;
+    }
+    if (remaining.length)
+      additions.push(
+        ok ? "Mutual aid · +6s at open sites" : "Cascade · −4s at open sites",
+      );
+  }
   settleLink(g, c, ok, additions);
   const report = {
     title: brief(c)[0],
+    time: g.clock,
+    depart: c.sentAt,
+    trace: c.route.slice(),
+    kind: c.type,
+    backup: c.supportRoute,
+    backupAt: c.supportAt,
+    comparison:
+      !ok && ball && c.support === undefined
+        ? c.options?.find((o) => inside(ball, o.shape))
+        : undefined,
     id: c.id,
     site: c.site,
     pos: c.chase?.spot,
@@ -1179,6 +1230,7 @@ export function tick(g: Game) {
       linkPair(g, k, g.calls[g.calls.length - 2], g.calls[g.calls.length - 1]);
       g.spentPairs = [];
       g.ops.nextPair = g.clock + 120;
+      if (endless) g.ops.hacked = g.ops.hackSettled = false;
       g.ops.charges = charges(g);
       g.ops.closures = [];
       blockRoads(g);
@@ -1195,7 +1247,24 @@ export function tick(g: Game) {
     if (free.length > Number(!!g.ops.link)) {
       const pool = clear.length ? clear : free;
       const x = (g.seasonal.events = mix(g.seasonal.events + 1));
-      spawn(g, pool[x % pool.length], mix(x) % 12);
+      const type = mix(x) % 12;
+      spawn(g, pool[x % pool.length], type);
+      const call = g.calls[g.calls.length - 1],
+        index = mix(x + 1) % 8;
+      if (index < 7)
+        Object.assign(call, variant(type, index, incidents[type][3]));
+      if (
+        !call.chase &&
+        [3, 5, 7].includes(type) &&
+        !g.calls.some((v) => v !== call && v.chase)
+      ) {
+        call.chase = chasePath(
+          sites[call.site],
+          g.clock,
+          call.left,
+          type === 3 ? "Rail" : type === 5 ? "Air" : "Boat",
+        );
+      }
     }
     g.next =
       g.clock +
@@ -1287,6 +1356,7 @@ function allowResponse(g: Game, c: Call) {
       .map((i) => readyIn(g, i) + deployment(g, c, [i]).eta),
   );
   c.total = c.left = Math.max(c.left, Math.ceil(soon) + 8);
+  if (c.chase) c.chase.end = g.clock + c.left;
 }
 function extraCall(
   g: Game,
@@ -1306,33 +1376,48 @@ function extraCall(
   c.special = kind;
   const where = pair.map((i) => districts[i]).join(" and ");
   const story =
-    kind === "Heist"
+    kind === "Recovery"
       ? [
-          "Blackout heist",
-          "The Switchbacks used the chaos at " +
+          "Emergency shelter",
+          "People fleeing " +
             where +
-            " to raid a warehouse. Stop their getaway.",
-          "Cut off the escape|Disarm the thieves",
-          "65323",
+            " are crowding the shelter. Keep the exits clear.",
+          "Guide the crowd|Hold the gates",
+          "13252",
         ]
-      : kind === "Recovery"
-        ? [
-            "Emergency shelter",
-            "People fleeing " +
-              where +
-              " are crowding the shelter. Keep the exits clear.",
-            "Guide the crowd|Hold the gates",
-            "13252",
-          ]
-        : [
-            "Last ferry",
-            "With " +
-              where +
-              " secure, volunteers spotted one last stranded crew.",
-            "Locate the ferry|Bring the crew home",
-            "12234",
-          ];
-  c.brief = story;
+      : [
+          "Last ferry",
+          "With " +
+            where +
+            " secure, volunteers spotted one last stranded crew.",
+          "Locate the ferry|Bring the crew home",
+          "12234",
+        ];
+  if (kind === "Heist") {
+    const [name, job, action, goal] = rival(g);
+    c.brief = [
+      job,
+      name +
+        " exploited the crisis at " +
+        where +
+        ". " +
+        action +
+        " before they escape.",
+      action + "|Secure the district",
+      goal,
+    ];
+    c.outcome = name + " disrupted";
+    if (name === "Redline" || name === "Undertow") {
+      c.chase = chasePath(
+        sites[site],
+        g.clock,
+        18,
+        name === "Redline" ? "Ground" : "Boat",
+      );
+    }
+    if (name === "Black Circuit" && !g.ops.closures.includes(site))
+      g.ops.closures.push(site);
+  } else c.brief = story;
   c.left = 18;
   allowResponse(g, c);
   return true;
@@ -1364,7 +1449,7 @@ function settleLink(g: Game, c: Call, ok: boolean, notes: string[]) {
       );
     } else if (c.special === "Heist") {
       ops.threat = 1;
-      say("The Switchbacks escaped");
+      say((c.outcome?.split(" disrupted")[0] ?? "Switchbacks") + " escaped");
     }
     return;
   }
@@ -1407,7 +1492,7 @@ function settleLink(g: Game, c: Call, ok: boolean, notes: string[]) {
     say(
       opened
         ? heist
-          ? "Switchbacks heist · Intercept the crew"
+          ? rival(g)[0] + " heist · Intercept the crew"
           : "Link broken · Shelter needs help"
         : "Link lost · All districts occupied",
     );
@@ -1456,4 +1541,24 @@ export function challengeGame(input: string, daily = false) {
   }
   setup(g);
   return g;
+}
+
+export function finishHack(g: Game, c: Call, won: boolean) {
+  if (
+    !g.ops.hacked ||
+    c.phase !== "Open" ||
+    !g.calls.includes(c) ||
+    g.ops.hackSettled
+  )
+    return;
+  g.ops.hackSettled = true;
+  recordChoice(g, won ? "uplink" : "offline", c.id, []);
+  if (!won) return;
+  c.mapped = true;
+  c.left += 12;
+  c.total += 12;
+  if (c.chase) {
+    c.chase.resume = { frac: chaseFrac(c.chase, g.clock), time: g.clock };
+    c.chase.end += 12;
+  }
 }

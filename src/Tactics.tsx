@@ -1,3 +1,4 @@
+import { rival } from "./pressure";
 import { charges, has } from "./season";
 import {
   Link2,
@@ -39,6 +40,69 @@ export function LinkMap({ g, inspect }: { g: Game; inspect: () => void }) {
         preserveAspectRatio="none"
         aria-hidden
       >
+        {g.calls
+          .filter((c) => c.phase !== "Returning")
+          .map((c) => {
+            const [x, y] = project(sites[c.site]);
+            return (
+              <g
+                key={"fx" + c.id}
+                className="cityFx"
+                transform={"translate(" + x + " " + y + ")"}
+              >
+                {c.type === 0 ? (
+                  <path
+                    fill="#ff7838bb"
+                    d="M-65 16 Q-100 -8 -74 -48 L-70 -17 L-52 -66 Q-24 -12 -45 10Z"
+                  />
+                ) : c.type === 2 ? (
+                  <path fill="#00131ccc" d="M-133 0L0 -54L123 0L0 54Z" />
+                ) : c.type === 9 ? (
+                  <path
+                    stroke="#50deff"
+                    strokeWidth="6"
+                    fill="none"
+                    d="M-95 6q30 -20 60 0t60 0t60 0M-90 22q30 -20 60 0t60 0t60 0"
+                  />
+                ) : c.type === 3 || c.type === 4 ? (
+                  <path
+                    stroke="#ffb753"
+                    strokeWidth="6"
+                    strokeDasharray="12 8"
+                    d="M-100 40L95 -40"
+                  />
+                ) : null}
+              </g>
+            );
+          })}
+        {g.agency.shift.reports.slice(0, 12).map(
+          (r) =>
+            r.time !== undefined &&
+            r.site !== undefined &&
+            g.clock - r.time < 16 && (
+              <g
+                className="cityFx"
+                key={"after" + r.id}
+                transform={"translate(" + project(sites[r.site]) + ")"}
+              >
+                {r.kind === 6 ? (
+                  <path
+                    stroke="#ffce7c"
+                    fill="none"
+                    strokeWidth="4"
+                    d="M-90 24v-65h44v65zM-90 24l44 -65M-90 -41l44 65"
+                  />
+                ) : r.kind === 2 && r.ok ? (
+                  <path
+                    stroke="#fdf5a8"
+                    strokeDasharray="7 6"
+                    strokeWidth="7"
+                    d="M-85 18h155"
+                  />
+                ) : null}
+              </g>
+            ),
+        )}
         {l && (g.state === "Ready" || g.clock - (l.born ?? 0) < 4) && (
           <polyline
             key={l.ids.join("-")}
@@ -130,7 +194,7 @@ export function Plan({
             ? "Bonus rescue · +250 points" +
               (g.mode === "Career" ? " and $150" : "")
             : c.special === "Heist"
-              ? "Catch the Switchbacks to clear threat."
+              ? "Intercept the crew to clear threat."
               : "Secure the shelter to remove one threat."}
         </div>
       )}
@@ -261,7 +325,7 @@ export function Guide({ g }: { g: Game }) {
         next chain.
       </p>
       <h3>
-        <ShieldAlert /> Switchbacks · {g.ops.threat}/3
+        <ShieldAlert /> {rival(g)[0]} · {g.ops.threat}/3
       </h3>
       <p>
         Each lost linked site adds one threat. A shelter rescue removes one. At

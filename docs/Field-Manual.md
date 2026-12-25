@@ -27,7 +27,7 @@ Every pair unlocks a technique after five joint wins. Existing joint wins count.
 | Responder or Negotiator without a Scout | Second wind | Reduce crew recovery by five seconds, down to a minimum of one. |
 | Other pairings | Supply drop | Gain a kit on success. |
 
-Open **Completed** to watch the ball land and see the responding team, XP and new unlocks. A successful report plays the squad cheer. The shift screen awards one star for at least one success, two at 65% or better and three for a perfect shift. Lost runs get a quiet recap. Hero dialogue and Voice control the cheer. Six pairings have voiced exchanges from the existing radio library. Other clutch saves use written banter. Priority alerts interrupt chatter.
+Open **Completed** to watch the ball land and see the responding team, XP and new unlocks. A successful report plays the squad cheer. The shift screen awards one star for at least one success, two at 65% or better and three for a perfect shift. Lost runs get a quiet recap. Hero dialogue and Voice control the cheer. Six pairings have voiced exchanges from the existing radio library. Other clutch saves use individual hero replies. Priority alerts interrupt chatter.
 
 ## Crossed Lines
 
@@ -35,7 +35,7 @@ Open **Completed** to watch the ball land and see the responding team, XP and ne
 
 Start a shift and open either end of the cyan link. On the first shift, putting out the dock fire first turns the ferry call into a lifeboat launch. Restoring the ferry signal first gives the dock workers an evacuation route. Send both teams early to lock in both original objectives. Changes happen immediately even when reports sit unread.
 
-- **Secure both sites** to reduce new travel times by 25% and open a bonus rescue. Lost sites add a level of threat each. Rescue the shelter to remove one level. At three, stop the Switchbacks heist to clear the meter.
+- **Secure both sites** to reduce new travel times by 25% and open a bonus rescue. Lost sites add a level of threat each. Rescue the shelter to remove one level. At three, stop the current crew’s heist to clear the meter.
 - **Select a returning hero** marked Reroute to send them directly to another call. This is a solo diversion, once per trip, with five seconds of extra recovery. The route preview updates as they travel.
 - **Spend two commands** across the shift. Scan reveals a high requirement. Close buys six seconds on that call and adds three seconds to new ground routes through the district.
 - **Intercept a moving target** by opening its moving marker. The route preview predicts where the team will meet the target. If the target would escape before your team arrives, try a faster team or a road closure.
@@ -63,7 +63,7 @@ Choose **Manage team** or press a number from 1 to 8 on the map. Inside the rost
 
 ## Music and radio
 
-The Beacon wordmark on the map returns to the dashboard. The dashboard and map have separate original instrumental loops. Music fades behind dialogue. Change Music, Voice, Effects, Hero dialogue, Subtitles and Mute in Settings. Audio starts after interacting with the page. Hero dialogue plays on active picks and signed roster selections. Nimbus uses a written response with a radio chirp. The production offline cache includes the audio.
+The Beacon wordmark on the map returns to the dashboard. The dashboard and map have separate original instrumental loops. Music fades behind dialogue. Change Music, Voice, Effects, Hero dialogue, Subtitles and Mute in Settings. Audio starts after interacting with the page. Hero dialogue plays on active picks and signed roster selections. Nimbus uses a written response with a radio chirp. Casual exchanges use the recorded cast. The speaking portrait lights up. Turn on Subtitles for the transcript. The production offline cache includes the audio.
 
 [Proposed gameplay and progression updates](Replayability.md)
 
@@ -88,3 +88,18 @@ Click the code in Briefing and share it. Paste codes under **Challenges**. Rules
 A Roguelike draft has three weighted cards and excludes already chosen upgrades. Field Hospital takes the eighth hero off duty, and Relay Station allows a second field diversion. Inspect your build in **Field plan**. One reroll is available across all six drafts.
 
 In Endless, the game clock stops at each three-minute checkpoint. Choose a pressure to resume with a 500-point reward. Road closures, extra recovery time, limited commands, faster calls, reduced scouting, supply shortages and reputation penalties can stack. Zero reputation ends the run.
+
+## City Under Pressure
+
+### Hack relay
+
+Select an open incident and choose **Hack relay**. The shift pauses. Your 60 seconds start with the first move. Use WASD, the arrow keys or adjacent nodes to travel along solid lines. Collect the three gold diamonds and visit each hammer. Press **E** to build a missing path, then enter the four arrows in order. A wrong arrow resets that sequence and costs one link. Reach the uplink with all three repairs and shards to reveal the target and gain 12 seconds.
+
+From day three or two minutes into Endless, a red trace follows you once you collect data. It can only cross connected paths. Keep moving to avoid losing a link. **Esc** exits a sequence or aborts the puzzle. Three errors, a timeout or leaving the board uses the attempt. You can still send heroes. You get one attempt per shift or Endless chain.
+
+### Pressure and review
+
+- On the final Roguelike shift, saving a primary site adds six seconds to each other open primary. Losing one takes four seconds away. The hospital also reveals targets at the remaining open sites.
+- Five rival crews rotate through the city. Watch for Black Circuit roadblocks, Undertow boats and Redline pursuits. The threat meter carries across shifts.
+- Open **Replay shift** after a shift. Pause or scrub the 12-second map, then choose a timestamp to review a report. The star marks the first clutch save, otherwise the first miss or last report. The log keeps up to 150 reports.
+- On eligible misses, use **Replay** to test a substitution that was available when you sent the team. The radar keeps the original landing point and draws the original team with a dashed line. This comparison cannot change the outcome. Reinforced teams are excluded.

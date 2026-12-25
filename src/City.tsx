@@ -24,7 +24,7 @@ export function position(route: Point[], progress: number): Point {
   }
   return pts[pts.length - 1];
 }
-function draw(el: HTMLCanvasElement, g: Game) {
+export function draw(el: HTMLCanvasElement, g: Game) {
   const ctx = el.getContext("2d")!;
   el.width = 3200;
   el.height = 1400;

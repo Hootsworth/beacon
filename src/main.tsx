@@ -1,3 +1,5 @@
+import { Recap } from "./Recap";
+import { Relay } from "./RelayBoard";
 import CloudPanel from "./CloudPanel";
 import {
   ShiftBrief,
@@ -6,7 +8,7 @@ import {
   Draft,
   ContractStatus,
 } from "./Shift";
-import { begin, retry } from "./game";
+import { begin, retry, finishHack } from "./game";
 import { logShift } from "./records";
 import { has, capacity, blind, code } from "./season";
 import { slot, syncVault } from "./vault";
@@ -228,12 +230,14 @@ function Radar({
   b,
   ghost,
   dot,
+  trail,
   verdict,
 }: {
   a: number[];
   b?: number[];
   ghost?: number[];
   dot?: Point;
+  trail?: Point[];
   verdict?: boolean;
 }) {
   const point = (i: number, v: number) => [
@@ -296,6 +300,16 @@ function Radar({
           stroke="white"
         />
       )}
+      {trail?.map(([x, y], i) => (
+        <circle
+          key={i}
+          cx={x}
+          cy={y}
+          r={3 - i * 0.33}
+          fill="#fff6bf"
+          opacity={0.6 - i * 0.065}
+        />
+      ))}
       {dot && (
         <g className="ball" transform={"translate(" + dot.join(" ") + ")"}>
           <circle
@@ -355,6 +369,9 @@ function Motion({ c, offset }: { c: Call; offset: number }) {
   );
 }
 function Result({ r }: { r: Report }) {
+  const [compare, toggle] = useState(false);
+  const angle = r.ball ? Math.atan2(r.ball[0] - 140, 118 - r.ball[1]) : 0;
+  const axis = Math.floor((angle / (Math.PI * 2) + 1) * 5) % 5;
   const [progress, set] = useState(() =>
     !r.ball ||
     document.body.classList.contains("reduced") ||
@@ -400,10 +417,25 @@ function Result({ r }: { r: Report }) {
         </small>
         <h2>{r.title}</h2>
         <Radar
-          a={r.team}
+          a={compare && r.comparison ? r.comparison.shape : r.team}
+          ghost={compare ? r.team : undefined}
           b={r.target}
+          trail={
+            !finished && path
+              ? Array.from(
+                  { length: 8 },
+                  (_, i) =>
+                    path[
+                      Math.min(
+                        540,
+                        Math.round(540 * (1 - progress) ** 1.6) + 3 * (i + 1),
+                      )
+                    ],
+                )
+              : undefined
+          }
           dot={path?.[Math.round(540 * (1 - progress) ** 1.6)]}
-          verdict={finished ? r.ok : undefined}
+          verdict={finished ? compare || r.ok : undefined}
         />
         {r.ball && <small>Land inside gold to succeed · Cyan target</small>}
       </div>
@@ -427,6 +459,27 @@ function Result({ r }: { r: Report }) {
                 {!!r.crew?.length && <Crew ids={r.crew} />}
               </section>
             )}
+            {!r.ok && r.ball && (
+              <p>
+                Landing between {skills[axis]} and {skills[(axis + 1) % 5]}
+              </p>
+            )}
+            {r.comparison && (
+              <button onClick={() => toggle(!compare)}>
+                {compare
+                  ? "Show original"
+                  : "Replay · " +
+                    names[r.comparison.from] +
+                    " → " +
+                    names[r.comparison.to]}
+              </button>
+            )}
+            {compare && (
+              <small>
+                Same landing inside gold · Original team dashed · No rewards
+                changed
+              </small>
+            )}
             <p>{r.note}</p>
             {r.revealed?.map((i) => (
               <Reveal id={i} key={i} />
@@ -445,6 +498,7 @@ function App({ save: s }: { save: Save }) {
   const [home, setHome] = useState(
     !operator || sessionStorage.getItem("view") !== "map",
   );
+  const [relay, hack] = useState<Call>();
   function dashboard() {
     cancelBanter();
     if (g.seasonal.practice) {
@@ -514,13 +568,19 @@ function App({ save: s }: { save: Save }) {
     setGame(v);
     setPage("Briefing");
   }
+  const intense = g.calls.some(
+    (c) =>
+      c.phase !== "Returning" &&
+      (!!c.critical || !!c.complication || (c.phase === "Open" && c.left < 8)),
+  );
   useEffect(
     () =>
       soundtrack(
         !operator ? undefined : home || end ? "bay" : "shift",
-        !home && (paused || !!page || !!report),
+        !home && (paused || !!page || !!report || !!relay),
+        intense,
       ),
-    [operator, home, end, paused, page, report],
+    [operator, home, end, paused, page, report, relay, intense],
   );
   const paint = () => update((i) => i + 1),
     working = useRef(false),
@@ -666,6 +726,7 @@ function App({ save: s }: { save: Save }) {
       delta = Math.min(200, now - last.current);
     last.current = now;
     if (
+      relay ||
       pressure ||
       home ||
       !live ||
@@ -681,7 +742,10 @@ function App({ save: s }: { save: Save }) {
       else if (now >= nextBanterAt.current && !banterActive()) {
         const picked = pickBanter(g, seenBanter.current);
         if (picked) playBanter(picked.turns);
-        nextBanterAt.current = now + 22000 + Math.random() * 10000;
+        if (picked && !banterActive() && localStorage.chatter !== "off") {
+          seenBanter.current.delete(picked.id);
+          nextBanterAt.current = now + 950;
+        } else nextBanterAt.current = now + 22000 + Math.random() * 10000;
       }
     }
     acc.current += delta * (call ? (has(g, 11) ? 0.1 : 0.25) : speed);
@@ -870,7 +934,7 @@ function App({ save: s }: { save: Save }) {
   }, []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (pressure) return;
+      if (pressure || relay) return;
       if (
         (e.target instanceof HTMLInputElement && e.key !== "Escape") ||
         e.repeat ||
@@ -998,12 +1062,21 @@ function App({ save: s }: { save: Save }) {
         (cosmetic(1) ? "indigo" : "")
       }
     >
+      {relay && (
+        <Relay
+          advanced={g.day >= 3 || g.clock >= 120}
+          seed={g.seed ^ relay.id}
+          finish={(won) => {
+            finishHack(g, relay, won);
+            hack(undefined);
+            commit();
+          }}
+        />
+      )}
       {caption &&
         (localStorage.captions === "yes" ||
           caption.startsWith(names[9] + " · ") ||
-          caption.includes("Medic requested") ||
-          caption.includes("opening too") ||
-          caption.includes("get there.")) && (
+          caption.includes("Medic requested")) && (
           <div className="caption" role="status">
             {caption}
           </div>
@@ -1324,22 +1397,24 @@ function App({ save: s }: { save: Save }) {
                 </button>
               ))}
             </div>
-            {comms && localStorage.chatter !== "off" && (
-              <div
-                className="comms"
-                role="status"
-                aria-live="polite"
-                key={comms.speaker + "-" + comms.step}
-              >
-                <Face id={comms.speaker} />
-                <div>
-                  <small>
-                    {names[comms.speaker]} <span>· COMMS</span>
-                  </small>
-                  <p>{comms.text}</p>
+            {comms &&
+              localStorage.captions === "yes" &&
+              localStorage.chatter !== "off" && (
+                <div
+                  className="comms"
+                  role="status"
+                  aria-live="polite"
+                  key={comms.speaker + "-" + comms.step}
+                >
+                  <Face id={comms.speaker} />
+                  <div>
+                    <small>
+                      {names[comms.speaker]} <span>· COMMS</span>
+                    </small>
+                    <p>{comms.text}</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
             <div className="feed">
               <Signal size={17} />
               {g.calls.filter((c) => c.phase === "Open").length} OPEN CALLS{" "}
@@ -1450,6 +1525,9 @@ function App({ save: s }: { save: Save }) {
                       "card " +
                       state +
                       (a.variant ? " gilded" : "") +
+                      (comms?.speaker === i && localStorage.mute !== "yes"
+                        ? " talking"
+                        : "") +
                       (relay ? " relay" : "") +
                       (chosen.includes(i) ? " picked" : "")
                     }
@@ -1535,6 +1613,7 @@ function App({ save: s }: { save: Save }) {
                 </h4>
                 <div
                   className="art"
+                  data-variant={call.outcome ? call.id % 7 : undefined}
                   style={{
                     backgroundPosition:
                       (call.type % 3) * 50 +
@@ -1588,6 +1667,11 @@ function App({ save: s }: { save: Save }) {
                         </div>
                       )}
                     </>
+                  )}
+                  {call.chase && (
+                    <small>
+                      {call.chase.vehicle ?? "Ground"} intercept · Moving target
+                    </small>
                   )}
                   <p>{brief(call)[1]}</p>
                   <Plan
@@ -1696,6 +1780,20 @@ function App({ save: s }: { save: Save }) {
                     .map((x) => (
                       <p key={x}>› {x}</p>
                     ))}
+                  {call.phase === "Open" && !g.ops.hacked && (
+                    <button
+                      className="hack"
+                      title="Once per shift · Reveal target and gain 12s"
+                      onClick={() => {
+                        cancelBanter();
+                        g.ops.hacked = true;
+                        hack(call);
+                        commit();
+                      }}
+                    >
+                      ⚡ Hack relay · +12s
+                    </button>
+                  )}
                   <PairButton
                     g={g}
                     c={call}
@@ -1759,6 +1857,13 @@ function App({ save: s }: { save: Save }) {
                 </div>
               </article>
             </div>
+          ) : page === "Replay" ? (
+            <Recap
+              g={g}
+              close={close}
+              inspect={view}
+              retry={g.seasonal.opening ? () => practice(retry(g)) : undefined}
+            />
           ) : page === "Roster" ? (
             <Roster
               g={g}
@@ -2044,6 +2149,11 @@ function App({ save: s }: { save: Save }) {
               {!page && !report && end && (
                 <>
                   <Honors g={g} />
+                  {g.agency.shift.reports.some((r) => r.time !== undefined) && (
+                    <button onClick={() => panel("Replay")}>
+                      Replay shift · 12s
+                    </button>
+                  )}
                   {g.seasonal.awards?.map((name) => (
                     <p className="earned" key={name}>
                       ★ Commendation unlocked · {name}
