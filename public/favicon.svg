@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 164">
+  <rect width="164" height="164" rx="34" fill="#071519" />
+  <rect
+    x="4"
+    y="4"
+    width="156"
+    height="156"
+    rx="30"
+    fill="none"
+    stroke="#1b4d49"
+    stroke-width="3"
+  />
+  <g transform="translate(-122 -2)">
+    <path
+      fill="#ffbc3f"
+      d="M184 14H224L252 154L220 148L204 114L188 148L156 154Z"
+    />
+    <path
+      fill="#053f39"
+      d="M204 31Q206 76 232 80Q207 84 204 123Q200 84 176 80Q201 76 204 31"
+    />
+    <path
+      fill="#b9fff1"
+      d="M204 53Q206 78 222 80Q206 82 204 107Q202 82 186 80Q202 78 204 53"
+    />
+  </g>
+</svg>
