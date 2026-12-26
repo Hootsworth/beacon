@@ -1,3 +1,4 @@
+import { portrait, dossierPortrait } from "./portraits";
 import { activeLine } from "./season";
 import { PartnerFile } from "./Awards";
 import {
@@ -24,7 +25,6 @@ import {
   Plus,
   Minus,
   Check,
-  Diamond,
   Lock,
 } from "lucide-react";
 import {
@@ -56,10 +56,7 @@ import {
   rewards,
   leaders,
 } from "./agency";
-const sprite = (i: number) => ({
-  backgroundPosition:
-    ((i % 4) * 100) / 3 + "% " + (Math.floor(i / 4) * 100) / 3 + "%",
-});
+
 export function Reveal({ id }: { id: number }) {
   const [skip, set] = useState(false);
   return (
@@ -68,7 +65,7 @@ export function Reveal({ id }: { id: number }) {
       onClick={() => set(!skip)}
       title={skip ? "Replay" : "Skip reveal"}
     >
-      <span className="pose" style={sprite(id)} />
+      <span className="pose" style={portrait(id)} />
       <span>
         {names[id]} • Power discovered<b>{powers[id]}</b>
         {trait(id)}
@@ -256,7 +253,7 @@ export function Roster({
         <button autoFocus className="welcome" onClick={() => celebrate(false)}>
           <div className="burst" />
           <div className="arrival">
-            <span className="pose" style={sprite(i)} />
+            <span className="pose" style={portrait(i)} />
             <div>
               <small>
                 <Star size={12} fill="currentColor" aria-hidden /> Hero recruited
@@ -281,6 +278,7 @@ export function Roster({
               "Partners",
             ].map((label, index) => {
               const k = label === "Partners" ? 5 : index;
+              const Icon = [GraduationCap, Zap, Target, Users, Handshake][Math.min(k, 4)];
               return (
                 <button
                   key={label}
@@ -291,7 +289,7 @@ export function Roster({
                     set(k);
                   }}
                 >
-                  <Star size={15} />
+                  <Icon size={16} aria-hidden />
                   {label}
                 </button>
               );
@@ -300,28 +298,20 @@ export function Roster({
           <div className="paper">
             {panel !== 3 && (
               <div className="identity" key={i}>
-                <div className="pose" style={sprite(i)} />
+                <div className="pose" style={dossierPortrait(i)} />
                 <div>
                   <strong>{names[i]}</strong>
                   <b>
                     {roles[i]} · Level {h.level}
                   </b>
                   <span>
-                    {career &&
-                      g.seasonal.morale &&
-                      "F" +
-                        g.seasonal.fatigue[i] +
-                        " · M" +
-                        g.seasonal.spirit[i] +
-                        " · "}
-                    {active ? "On duty" : owned ? "Reserve" : "Candidate"}{" "}
-                    <Diamond
-                      size={9}
-                      fill="currentColor"
-                      aria-hidden
-                      style={{ marginInline: "0.35em", verticalAlign: "middle" }}
-                    />{" "}
-                    {h.wins} wins
+                    {active ? "On duty" : owned ? "Reserve" : "Candidate"} · {h.wins} wins
+                    {career && g.seasonal.morale && (
+                      <>
+                        <br />
+                        Fatigue {g.seasonal.fatigue[i]} · Morale {g.seasonal.spirit[i]}
+                      </>
+                    )}
                   </span>
                 </div>
               </div>
@@ -686,8 +676,8 @@ export function Roster({
         </aside>
       </div>
       <div className="switcher" inert={joined}>
-        <button onClick={() => pick(order[0])}>01 / Active team</button>
-        <button onClick={() => pick(order[8])}>02 / Reserves & recruits</button>
+        <button aria-pressed={active} onClick={() => pick(order[0])}>01 / Active team</button>
+        <button aria-pressed={!active} onClick={() => pick(order[8])}>02 / Reserves & recruits</button>
         <span>{g.owned.length} / 16 signed</span>
       </div>
       <div className="bench" inert={joined}>
@@ -701,7 +691,7 @@ export function Roster({
             }
             onClick={() => pick(id)}
           >
-            <span className="face" style={sprite(id)} />
+            <span className="face" style={portrait(id)} />
             <b>
               {names[id]}{" "}
               {!g.owned.includes(id) ? (

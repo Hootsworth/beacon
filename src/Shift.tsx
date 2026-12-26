@@ -45,7 +45,7 @@ import {
   capacity,
 } from "./season";
 import { badges, goals, streak } from "./records";
-import { portrait } from "./Awards";
+import { portrait } from "./portraits";
 import "./shift.css";
 type Props = { g: Game; commit: () => void };
 const symbols = [

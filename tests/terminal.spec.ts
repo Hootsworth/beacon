@@ -37,7 +37,7 @@ test("callsign, dashboard, recruitment, graph and resume", async ({
   await expect(p.locator(".hubTop")).toContainText("One! 23 # 🌀");
   await p.evaluate(async () => {
     let a = new Image();
-    a.src = "/modes.png";
+    a.src = "/modes.svg";
     await a.decode();
   });
   await capture("dashboard");

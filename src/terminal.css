@@ -206,7 +206,7 @@
   }
 }
 .hub {
-  background: radial-gradient(ellipse at 45% 55%, #12463f, #06171a 82%);
+  background: #081c22;
   display: flex;
   flex-direction: column;
 }
@@ -275,7 +275,7 @@
   --tone: #ffc04d;
   text-align: left;
   animation: arrive 0.4s both;
-  box-shadow: 0 9px 20px #0004;
+  background: #11232d;
 }
 .p1 {
   --tone: #74f3ec;
@@ -294,8 +294,9 @@
   z-index: -1;
 }
 .cover {
-  background: url(/modes.png) no-repeat 0 12%;
-  background-size: 301% auto;
+  bottom: 36%;
+  background: url(/modes.svg) no-repeat 0 0 / 300% 100%;
+  transform-origin: center bottom;
   transition: transform 0.55s ease;
 }
 .p1 .cover {
@@ -305,7 +306,8 @@
   background-position: 100% 12%;
 }
 .poster:after {
-  background: linear-gradient(transparent 36%, #061214bf 64%, #030e12 99%);
+  top: 62%;
+  background: #11232d;
 }
 .poster:hover,
 .poster:focus-visible {
@@ -320,7 +322,7 @@
 .poster small {
   position: absolute;
   top: 5%;
-  background: #051416e8;
+  background: #11232d;
   padding: 0.55em 0.8em;
   color: var(--tone);
 }

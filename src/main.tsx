@@ -1,3 +1,4 @@
+import { portrait } from "./portraits";
 import { Recap } from "./Recap";
 import { Relay } from "./RelayBoard";
 import CloudPanel from "./CloudPanel";
@@ -161,17 +162,14 @@ const time = (t: number) =>
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
 const num = (n: number) => String(n).padStart(2, "0");
-const faces = (i: number) => ({
-  backgroundPosition:
-    ((i % 4) * 100) / 3 + "% " + (Math.floor(i / 4) * 100) / 3 + "%",
-});
+
 function Face({ id }: { id: number }) {
   return (
     <span
       className="face"
       style={
         {
-          ...faces(id),
+          ...portrait(id),
           "--blink": 5.1 + id * 0.23 + "s",
           "--delay": -id * 1.31 + "s",
         } as React.CSSProperties

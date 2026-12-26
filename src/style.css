@@ -501,8 +501,7 @@ footer {
 }
 .face {
   display: block;
-  background: url(/team.png) no-repeat;
-  background-size: 408% 408%;
+  background: center / cover no-repeat;
   flex: 1;
   width: 100%;
   min-height: 0;

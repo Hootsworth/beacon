@@ -190,7 +190,7 @@ header .briefButton:hover {
 .today {
   background:
     linear-gradient(105deg, #092429ed, #13424bd9),
-    url(/modes.png) center/cover;
+    url(/modes.svg) center/cover;
   padding: 1.25em;
   border: 1px solid #45817a;
 }

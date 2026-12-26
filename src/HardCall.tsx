@@ -1,13 +1,11 @@
+import { portrait } from "./portraits";
 import { activeLine } from "./season";
 import { Radio } from "lucide-react";
 import { HARD_CALLS } from "./dilemmas";
 import { districts, names, type Game } from "./game";
 import "./hardcall.css";
 
-const portrait = (id: number) => ({
-  backgroundPosition:
-    ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",
-});
+
 
 export function HardCallModal({
   g,

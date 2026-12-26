@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" preserveAspectRatio="none">
+ <defs>
+  <pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse">
+   <circle cx="2" cy="2" r="1.25" fill="#10232d"/>
+  </pattern>
+  <path id="glint" d="M0-22L4-4 19 0 4 4 0 22-4 4-19 0-4-4Z" fill="#fff2d4"/>
+  <path id="sky" d="M0 340V248H29V221H47V262H74V236H87V205H121V257H139V231H156V280H246V254H268V213H288V247H311V192H321V177H330V192H344V258H363V231H384V265H400V340Z"/>
+ </defs>
+ <!-- Career: the beacon over Mistral Bay -->
+ <path fill="#ffbd50" d="M0 0H400V340H0Z"/>
+ <circle cx="200" cy="177" r="114" fill="#fff0c8"/>
+ <path fill="#e46838" d="M0 158L400 267V340H0Z"/>
+ <path fill="url(#dot)" opacity=".45" d="M0 140L400 249V340H0Z"/>
+ <path fill="#fff5d6" d="M0 34L200 122 400 61V122H0Z"/>
+ <use href="#sky" fill="#98402c"/>
+ <path fill="#11232d" d="M0 281L155 262 169 241 187 155 174 147V142H226V147L213 155 231 241 245 262 400 290V340H0Z"/>
+ <path fill="#ffbf50" d="M200 156L208 156 220 246 200 255Z"/>
+ <path fill="#11232d" d="M181 140V111L200 97 219 111V140ZM0 296H400V340H0Z"/>
+ <use href="#glint" transform="translate(200 122) scale(1.65)"/>
+ <path stroke="#ffbd50" stroke-width="3" d="M124 285H250M160 295H285M193 305H237"/>
+ <!-- Endless: orbital city -->
+ <g transform="translate(400)">
+  <path fill="#5ad3c4" d="M0 0H400V340H0Z"/>
+  <circle cx="200" cy="163" r="117" fill="#ffefc8"/>
+  <path fill="url(#dot)" opacity=".34" d="M0 241L400 44V340H0Z"/>
+  <g transform="rotate(-21 200 155)" fill="none" stroke="#11232d">
+   <ellipse cx="200" cy="155" rx="209" ry="104" stroke-width="2"/>
+   <path stroke-width="33" d="M200 155C142 71 77 83 77 155S142 239 200 155 323 71 323 155 258 239 200 155Z"/>
+   <path stroke="#5ad3c4" stroke-width="2" d="M200 155C142 71 77 83 77 155S142 239 200 155 323 71 323 155 258 239 200 155Z"/>
+   <path stroke-width="34" d="M167 194Q182 182 200 155T231 118"/>
+   <path stroke="#5ad3c4" stroke-width="2" d="M167 194Q182 182 200 155T231 118"/>
+  </g>
+  <circle cx="54" cy="274" r="9" fill="#11232d"/>
+  <use href="#glint" x="336" y="73"/>
+  <use href="#sky" transform="translate(0 66)" fill="#167677"/>
+  <path fill="#11232d" d="M0 258L98 301 152 283 239 310 400 238V340H0Z"/>
+ </g>
+ <!-- Roguelike: broken skyline -->
+ <g transform="translate(800)">
+  <path fill="#f56143" d="M0 0H400V340H0Z"/>
+  <circle cx="200" cy="166" r="116" fill="#ac3029"/>
+  <path fill="url(#dot)" opacity=".55" d="M0 230L400 0V340H0Z"/>
+  <path fill="#ffaf50" d="M0 165L163 235 66 126 207 221 400 101 287 224 400 183V340H0Z"/>
+  <use href="#sky" fill="#83282b" transform="translate(400 27) scale(-1 1)"/>
+  <path fill="#11232d" d="M0 340V176L42 203 60 258 48 166 83 183 105 251 146 291 211 315 275 257 302 184 340 159 322 263 365 171 400 155V340Z"/>
+  <path fill="#11232d" d="M320 15L240 129H292L152 294 182 185H117Z"/>
+  <path fill="#fff0ca" d="M320 15L218 140H268L144 286 190 166H121Z"/>
+  <path fill="#11232d" d="M73 88L89 103 80 117 58 98ZM321 139L343 106 351 118ZM118 247L135 228 145 256Z"/>
+ </g>
+ <path fill="#11232d" d="M0 321H1200V340H0Z"/>
+</svg>

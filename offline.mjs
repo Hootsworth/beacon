@@ -4,7 +4,7 @@ const paths = [
   "/",
   "/index.html",
   ...readdirSync("public")
-    .filter((f) => /\.(png|wav|mp3)$/.test(f))
+    .filter((f) => /\.(svg|wav|mp3)$/.test(f) || f === "incidents.png")
     .map((f) => "/" + f),
   ...readdirSync("dist/assets").map((f) => "/assets/" + f),
 ];

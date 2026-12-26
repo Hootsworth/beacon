@@ -1,3 +1,4 @@
+import { portrait } from "./portraits";
 import { useEffect, useState } from "react";
 import {
   Trophy,
@@ -32,10 +33,6 @@ import { code, activeLine } from "./season";
 import { Draft, ContractStatus } from "./Shift";
 import { Goals, Summary } from "./Roster";
 
-export const portrait = (id: number) => ({
-  backgroundPosition:
-    ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",
-});
 export function Crew({ ids, mvp }: { ids: number[]; mvp?: number }) {
   return (
     <div className="honor">
