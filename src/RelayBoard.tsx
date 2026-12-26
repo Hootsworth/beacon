@@ -26,6 +26,19 @@ export function Relay({
   const [s, set] = useState(signal),
     [seconds, time] = useState(60),
     start = useRef(0);
+  // Like the shift clock, the challenge must freeze when the tab is hidden.
+  const [hidden, hide] = useState(document.hidden);
+  useEffect(() => {
+    let since = document.hidden ? performance.now() : 0;
+    function visibility() {
+      const now = performance.now();
+      if (document.hidden) since = now;
+      else if (since && start.current) start.current += now - since;
+      hide(document.hidden);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
   const flip = advanced && !!(seed & 1);
   const layout = nodes.map(([x, y]) => [x, flip ? 4 - y : y]);
   const win = s.at === 12,
@@ -36,13 +49,13 @@ export function Relay({
   const current = useRef(s);
   current.current = s;
   useEffect(() => {
-    if (!pursuit) return;
+    if (!pursuit || hidden) return;
     const timer = setInterval(
       () => move((v) => pursue(current.current, v)),
       2600,
     );
     return () => clearInterval(timer);
-  }, [pursuit]);
+  }, [pursuit, hidden]);
   useEffect(() => {
     if (pursuit && s.at === hunter) {
       pulse("error");
@@ -55,7 +68,7 @@ export function Relay({
     }
   }, [hunter, pursuit, s.at]);
   function press(d: number) {
-    if (done) return;
+    if (done || hidden) return;
     const next = input(
       s,
       !s.coding && flip && (d === 0 || d === 2) ? 2 - d : d,
@@ -82,6 +95,7 @@ export function Relay({
       if (!win) pulse("error");
       return;
     }
+    if (hidden) return;
     const id = setInterval(() => {
       if (start.current)
         time(
@@ -92,7 +106,7 @@ export function Relay({
         );
     }, 100);
     return () => clearInterval(id);
-  }, [done, win]);
+  }, [done, win, hidden]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       const d = [

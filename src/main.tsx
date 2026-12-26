@@ -23,7 +23,7 @@ import {
 } from "./Shift";
 import { begin, retry, finishHack } from "./game";
 import { logShift } from "./records";
-import { has, capacity, blind, code } from "./season";
+import { has, capacity, blind, code, activeLine } from "./season";
 import { slot, syncVault } from "./vault";
 import { Crew, Victory, ShiftComplete, PairButton } from "./Awards";
 import {
@@ -626,6 +626,9 @@ function App({ save: s }: { save: Save }) {
   function close() {
     if (page === "Conflict") return;
     stopSelection();
+    clearPanel();
+  }
+  function clearPanel() {
     show(undefined);
     preview(-1);
     setPage("");
@@ -713,8 +716,8 @@ function App({ save: s }: { save: Save }) {
         ? send(g, call.id, chosen, usePair)
         : reinforce(g, call, chosen[0]))
     ) {
-    const team = call.team.slice();
-      close();
+      const team = call.team.slice();
+      clearPanel();
       if (call.support === chosen[0]) backupLine(chosen[0]);
       else {
         const rivPair = team
@@ -835,7 +838,7 @@ function App({ save: s }: { save: Save }) {
         }
       }
     }
-    if (!call && !report && !end && g.line.length >= 2) {
+    if (!call && !report && !end && activeLine(g).length >= 2) {
       if (!nextBanterAt.current)
         nextBanterAt.current = now + 10000 + Math.random() * 5000;
       else if (now >= nextBanterAt.current && !banterActive()) {
@@ -902,7 +905,7 @@ function App({ save: s }: { save: Save }) {
     )
       radio(3);
     else if (latest !== previousReport && latest?.injured !== undefined)
-      injuryLine(latest.injured, g.line.includes(4));
+      injuryLine(latest.injured, activeLine(g).includes(4));
     else if (latest !== previousReport && latest?.rivalryResolved) {
       const def = RIVALRIES[latest.rivalryResolved];
       if (def) {
@@ -1120,7 +1123,7 @@ function App({ save: s }: { save: Save }) {
           now - lastTrackQuipAt.current < 25000
         )
           return;
-        const quip = trackQuip(item.id, g.line);
+        const quip = trackQuip(item.id, activeLine(g));
         if (!quip) return;
         quippedTracks.current.add(item.id);
         lastTrackQuipAt.current = now;
@@ -1433,6 +1436,7 @@ function App({ save: s }: { save: Save }) {
                       style={place(project(markerPos))}
                       className={
                         "marker " +
+                        (c.chase ? "movingTarget " : "") +
                         (c.linked ? "linked " : "") +
                         (drag >= 0 && (c.phase === "Open" || canSupport(c))
                           ? "dropzone "
@@ -1488,7 +1492,7 @@ function App({ save: s }: { save: Save }) {
                             )
                             : c.critical ||
                               (c.chase
-                                ? { 1: "Courier", 3: "Express", 7: "Getaway" }[
+                                ? { 1: "Courier", 3: "Express", 5: "Drone", 7: c.chase.vehicle === "Boat" ? "Speedboat" : "Getaway" }[
                                     c.type
                                   ]
                                 : "") ||
@@ -1628,15 +1632,14 @@ function App({ save: s }: { save: Save }) {
               <span>
                 <Users size={15} /> ACTIVE ROSTER &nbsp; / &nbsp;{" "}
                 {
-                  g.line
-                    .slice(0, capacity(g))
+                  activeLine(g)
                     .filter((i) => !busy(g, i) && !g.heroes[i].rest).length
                 }{" "}
                 READY
               </span>
               <span>
                 {assignment ? (
-                  "1–8 SELECT   •   ENTER DISPATCH   •   ESC CLOSE"
+                  `1–${capacity(g)} SELECT   •   ENTER DISPATCH   •   ESC CLOSE`
                 ) : g.seasonal.signed >= 0 ? (
                   <ContractStatus g={g} />
                 ) : g.seasonal.practice ? (
@@ -1663,7 +1666,7 @@ function App({ save: s }: { save: Save }) {
               </button>
             </div>
             <div className="cards">
-              {g.line.slice(0, capacity(g)).map((i, k) => {
+              {activeLine(g).map((i, k) => {
                 const a = g.heroes[i],
                   job = busy(g, i),
                   relay =
@@ -1704,7 +1707,7 @@ function App({ save: s }: { save: Save }) {
                       "card " +
                       state +
                       (a.variant ? " gilded" : "") +
-                      (comms?.speaker === i && localStorage.mute !== "yes"
+                      (comms?.speaker === i && comms.clip && localStorage.mute !== "yes" && Number(localStorage.voice ?? 1) > 0
                         ? " talking"
                         : "") +
                       (relay ? " relay" : "") +

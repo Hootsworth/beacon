@@ -137,6 +137,7 @@ export const stacks = (g: Game, k: number) =>
   g.seasonal.pressure.filter((i) => i === k).length;
 export const capacity = (g: Game) =>
   g.seasonal.challenge === 1 ? 4 : has(g, 5) ? 7 : 8;
+export const activeLine = (g: Game) => g.line.slice(0, capacity(g));
 export const charges = (g: Game) =>
   Math.max(
     0,

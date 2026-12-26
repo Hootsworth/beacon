@@ -4,17 +4,22 @@ test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
   browserName,
 }) => {
   const files: string[] = [];
-  const itunesRequests: string[] = [];
+
   p.on("response", (r) => {
     if (r.ok() && r.url().startsWith("http://127.0.0.1:4173"))
       files.push(new URL(r.url()).pathname);
   });
-  await p.route("https://itunes.apple.com/**", (route) => {
-    itunesRequests.push(route.request().url());
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
+  // Keep the station deterministic even when WebKit bypasses network routing.
+  await p.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    const requests: string[] = [];
+    Object.assign(window, { itunesRequests: requests });
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.startsWith("https://itunes.apple.com/"))
+        return nativeFetch(input, init);
+      requests.push(url);
+      return Response.json({
         resultCount: 2,
         results: [
           {
@@ -30,17 +35,24 @@ test("Beacon map, Dispatch Radio, selection, captions and mute", async ({
             previewUrl: "http://127.0.0.1:4173/cue1.wav",
           },
         ],
-      }),
-    });
+      });
+    };
   });
   await p.goto("http://127.0.0.1:4173/");
   await p.getByText("Continue as guest").click();
-  await expect.poll(() => itunesRequests.length).toBeGreaterThan(0);
-  expect(itunesRequests[0]).toContain("https://itunes.apple.com/lookup?id=");
-  await expect(p.locator(".radioBar.radio-hub")).toContainText("Dispatch Radio");
-  const firstTrack = await p.locator(".radioBar.radio-hub strong").textContent();
+  await expect
+    .poll(() => p.evaluate(() => (window as any).itunesRequests[0]))
+    .toContain("https://itunes.apple.com/lookup?id=");
+  await expect(p.locator(".radioBar.radio-hub")).toContainText(
+    "Dispatch Radio",
+  );
+  const firstTrack = await p
+    .locator(".radioBar.radio-hub strong")
+    .textContent();
   await p.getByRole("button", { name: "Next track" }).first().click();
-  await expect(p.locator(".radioBar.radio-hub strong")).not.toHaveText(firstTrack!);
+  await expect(p.locator(".radioBar.radio-hub strong")).not.toHaveText(
+    firstTrack!,
+  );
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("slider", { name: "Music" }).fill("0.12");
   await p.getByLabel("Subtitles").check();
@@ -108,4 +120,8 @@ test("rapid hero picks silence the previous speaker immediately", async ({
   await expect.poll(active).toEqual(["/hero2-0.wav"]);
   await p.keyboard.press("3");
   await expect.poll(active).toEqual([]);
+  await p.keyboard.press("2");
+  await p.keyboard.press("Enter");
+  await expect.poll(active).toEqual(["/hero1-0.wav"]);
+  await expect(p.locator(".card.Busy")).not.toHaveCount(0);
 });

@@ -40,8 +40,25 @@ function Courier({ pos, enemy = false }: { pos: number[]; enemy?: boolean }) {
     }
     const w = el.parentElement!.offsetWidth,
       h = el.parentElement!.offsetHeight;
-    const dx = ((x - pos[0]) * w) / 9,
-      dy = ((y - pos[1]) * h) / 4;
+    // Rapid turns may arrive mid-hop. Carry the rendered offset and orientation
+    // forward instead of snapping to the previous destination first.
+    const offset = new DOMMatrix(
+      getComputedStyle(el).transform === "none"
+        ? undefined
+        : getComputedStyle(el).transform,
+    );
+    const currentRotation = new DOMMatrix(
+      getComputedStyle(cube).transform === "none"
+        ? undefined
+        : getComputedStyle(cube).transform,
+    );
+    const dx = ((x - pos[0]) * w) / 9 + offset.m41,
+      dy = ((y - pos[1]) * h) / 4 + offset.m42;
+    const interrupted = el
+      .getAnimations()
+      .some((a) => a.playState === "running");
+    for (const a of [...el.getAnimations(), ...cube.getAnimations()])
+      a.cancel();
     const duration = enemy ? 350 : 210;
     const easing = "cubic-bezier(.25,.75,.3,1)";
     el.animate(
@@ -57,7 +74,7 @@ function Courier({ pos, enemy = false }: { pos: number[]; enemy?: boolean }) {
       .multiply(prevMat);
     cube.animate(
       [
-        { transform: prevMat.toString() },
+        { transform: (interrupted ? currentRotation : prevMat).toString() },
         { transform: midMat.toString() },
         { transform: nextMat.toString() },
       ],

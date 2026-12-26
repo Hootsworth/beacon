@@ -1,3 +1,4 @@
+import { activeLine } from "./season";
 import { PartnerFile } from "./Awards";
 import {
   HeartPulse,
@@ -97,7 +98,7 @@ export function Summary({ g, view }: { g: Game; view: (r: Report) => void }) {
   const s = g.agency.shift,
     ids = leaders(g).filter((i) => {
       const a = s.rows[i];
-      return g.line.includes(i) || a.wins > 0 || a.away > 0;
+      return activeLine(g).includes(i) || a.wins > 0 || a.away > 0;
     });
   const trustDeltas = s.trust
     .map((v, i) => ({ name: districts[i], v }))

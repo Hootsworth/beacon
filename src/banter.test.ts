@@ -78,3 +78,27 @@ test("seen set deduplicates and cycles cleanly when exhausted", () => {
   }
   expect(new Set(picked).size).toBeGreaterThan(1);
 });
+
+test("reduced capacity never casts heroes outside the visible roster", () => {
+  const g = start("Career", undefined, 32);
+  g.seasonal.challenge = 1;
+  const seen = new Set<string>();
+  for (let i = 0; i < 40; ++i) {
+    const conversation = pickBanter(g, seen, () => i / 41);
+    expect(conversation).not.toBeNull();
+    for (const line of conversation!.turns)
+      expect(g.line.slice(0, 4)).toContain(line.speaker);
+  }
+});
+
+test("Field hospital benches Veil during a night raid", () => {
+  const g = start("Roguelike", undefined, 57);
+  g.line = [1, 15, 7, 4, 5, 10, 13, 2];
+  g.seasonal.perks = [5];
+  g.calls = [{ ...g.calls[0], type: 7 }];
+  const seen = new Set<string>();
+  for (let i = 0; i < 20; i++) {
+    const conversation = pickBanter(g, seen, () => i / 20);
+    expect(conversation?.turns.map((t) => t.speaker) ?? []).not.toContain(2);
+  }
+});

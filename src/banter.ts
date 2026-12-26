@@ -1,3 +1,4 @@
+import { activeLine } from "./season";
 import type { Game } from "./game";
 
 export type BanterTurn = {
@@ -587,12 +588,13 @@ export function pickBanter(
   seen: Set<string>,
   rand: () => number = Math.random,
 ): { id: string; turns: BanterTurn[] } | null {
-  if (g.line.length < 2) return null;
+  const active=activeLine(g);
+  if (active.length < 2) return null;
 
   const eligible = scripts
     .map((s) => ({
       s,
-      speakers: s.pair.every((i) => g.line.includes(i)) ? s.pair : null,
+      speakers: s.pair.every((i) => active.includes(i)) ? s.pair : null,
     }))
     .filter(
       (x): x is { s: BanterScript; speakers: [number, number] } =>

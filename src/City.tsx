@@ -329,7 +329,7 @@ export function draw(el: HTMLCanvasElement, g: Game) {
 
   const hotSites = new Set<number>();
   for (const c of g.calls) {
-    if (c.phase !== "Returning") hotSites.add(c.site);
+    if (!c.chase && c.phase !== "Returning") hotSites.add(c.site);
   }
   if (!hotSites.size) return;
 
@@ -484,68 +484,83 @@ const Transit = memo(function Transit({ rain }: { rain: boolean }) {
 
 const hotSitesKey = (g: Game) =>
   g.calls
-    .filter((c) => c.phase !== "Returning")
+    .filter((c) => !c.chase && c.phase !== "Returning")
     .map((c) => c.id + ":" + c.site + ":" + Number(!!c.complication))
     .join(",");
 
-export const City = memo(
-  function City({ g, light }: { g: Game; light: number }) {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const key = hotSitesKey(g);
-    useEffect(() => {
-      if (canvasRef.current) draw(canvasRef.current, g);
-    }, [key, g.weather]);
-    const nightOpacity = Math.max(0, Math.min(1, (light - 0.55) * 2.2));
-    return (
-      <>
-        <div className="city">
-          <canvas ref={canvasRef} />
-        </div>
-        <div
-          className="lighting"
-          style={{
-            background: "linear-gradient(150deg,#ffac61,transparent 70%)",
-            opacity: Math.abs(light - 0.35) * 0.45,
-          }}
-        />
-        <div
-          className="lighting"
-          style={{
-            background: "#081335",
-            opacity: Math.max(0, light - 0.59) * 1.3,
-          }}
-        />
-        <NightLayer opacity={nightOpacity} />
-        <Traffic />
-        <Transit rain={g.weather === 1} />
-        <svg
-          className="ambient"
-          viewBox="0 0 1600 700"
-          preserveAspectRatio="none"
-        >
-          {g.calls
-            .filter((c) => c.phase !== "Returning")
-            .map((c) => {
-              const [x, y] = project(sites[c.site]);
-              return (
-                <circle
-                  key={c.id}
-                  cx={x}
-                  cy={y}
-                  r={32}
-                  className="spark"
-                  fill="none"
-                  stroke={c.complication ? "#ff6143" : "#ffc059"}
-                  strokeWidth="2"
-                />
-              );
-            })}
-        </svg>
-      </>
-    );
-  },
-  (prev, next) =>
-    prev.g.weather === next.g.weather &&
-    Math.round(prev.light * 20) === Math.round(next.light * 20) &&
-    hotSitesKey(prev.g) === hotSitesKey(next.g),
-);
+// Game is mutated in place. Pass primitive snapshots through the memo boundary.
+export function City({ g, light }: { g: Game; light: number }) {
+  return (
+    <CityLayers
+      g={g}
+      light={Math.round(light * 20) / 20}
+      weather={g.weather}
+      sitesKey={hotSitesKey(g)}
+    />
+  );
+}
+const CityLayers = memo(function CityLayers({
+  g,
+  light,
+  weather,
+  sitesKey,
+}: {
+  g: Game;
+  light: number;
+  weather: number;
+  sitesKey: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (canvasRef.current) draw(canvasRef.current, g);
+  }, [sitesKey, weather]);
+  const nightOpacity = Math.max(0, Math.min(1, (light - 0.55) * 2.2));
+  return (
+    <>
+      <div className="city">
+        <canvas ref={canvasRef} />
+      </div>
+      <div
+        className="lighting"
+        style={{
+          background: "linear-gradient(150deg,#ffac61,transparent 70%)",
+          opacity: Math.abs(light - 0.35) * 0.45,
+        }}
+      />
+      <div
+        className="lighting"
+        style={{
+          background: "#081335",
+          opacity: Math.max(0, light - 0.59) * 1.3,
+        }}
+      />
+      <NightLayer opacity={nightOpacity} />
+      <Traffic />
+      <Transit rain={weather === 1} />
+      <svg
+        className="ambient"
+        viewBox="0 0 1600 700"
+        preserveAspectRatio="none"
+      >
+        {g.calls
+          .filter((c) => !c.chase && c.phase !== "Returning")
+          .map((c) => {
+            const [x, y] = project(sites[c.site]);
+            return (
+              <circle
+                key={c.id}
+                cx={x}
+                cy={y}
+                r={32}
+                className="spark"
+                fill="none"
+                stroke={c.complication ? "#ff6143" : "#ffc059"}
+                strokeWidth="2"
+              />
+            );
+          })}
+      </svg>
+    </>
+  );
+});

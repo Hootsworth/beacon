@@ -104,3 +104,43 @@ test("casual radio plays an actual reply without requiring subtitles", async ({
     .toBeGreaterThanOrEqual(2);
   await expect(p.locator(".comms")).toHaveCount(0);
 });
+
+test("rapid relay turns end on the right tile and hidden time is free", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    localStorage.musicSource = "score";
+  });
+  await p.goto("http://127.0.0.1:4173/");
+  await p.getByText("Continue as guest").click();
+  await p.getByRole("button", { name: "Career", exact: true }).click();
+  await p.getByTitle("Dock fire", { exact: true }).click();
+  await p.getByText(/Hack relay/).click();
+  const cube = p.locator(".courier:not(.hostile) .chipCube");
+  for (const k of "dwds") await p.keyboard.press(k);
+  await expect(p.locator(".tile.current")).toHaveAttribute(
+    "aria-label",
+    "Build 5",
+  );
+  await expect
+    .poll(() => cube.evaluate((c) => c.getAnimations().length))
+    .toBe(0);
+  await expect(cube).toHaveCSS("transform", /matrix/);
+  const hide = async (hidden: boolean) =>
+    p.evaluate((h) => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: h,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await hide(true);
+  const timer = p.locator(".integrity b"),
+    start = await timer.innerText();
+  await p.waitForTimeout(1350);
+  await hide(false);
+  await p.waitForTimeout(160);
+  expect(await timer.innerText()).toBe(start);
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".relayBoard")).toHaveCount(0);
+});

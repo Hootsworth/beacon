@@ -1,3 +1,4 @@
+import { activeLine } from "./season";
 import { Radio } from "lucide-react";
 import { HARD_CALLS } from "./dilemmas";
 import { districts, names, type Game } from "./game";
@@ -17,7 +18,7 @@ export function HardCallModal({
 }) {
   const call = HARD_CALLS[g.seasonal.dilemma];
   if (!call) return null;
-  const speaker = g.line.includes(call.speaker) ? call.speaker : g.line[0];
+  const speaker = activeLine(g).includes(call.speaker) ? call.speaker : g.line[0];
   return (
     <div
       className="hardCall"

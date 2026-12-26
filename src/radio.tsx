@@ -269,6 +269,13 @@ export function setEasDuck(active: boolean) {
   mix();
 }
 
+let newsTimer = 0;
+function clearNews() {
+  if (!newsTimer) return;
+  clearTimeout(newsTimer);
+  newsTimer = 0;
+  window.dispatchEvent(new CustomEvent("comms", { detail: null }));
+}
 export function broadcastNews(tag: string, text: string) {
   if (banterActive() || (voice && !voice.paused && !voice.ended)) return;
   window.dispatchEvent(
@@ -276,9 +283,8 @@ export function broadcastNews(tag: string, text: string) {
       detail: { speaker: -1, tag, text, step: 1, total: 1 },
     }),
   );
-  window.setTimeout(() => {
-    window.dispatchEvent(new CustomEvent("comms", { detail: null }));
-  }, 5200);
+  clearTimeout(newsTimer);
+  newsTimer = window.setTimeout(clearNews, 5200);
 }
 
 function currentTrack(): RadioTrack | null {
@@ -1469,6 +1475,7 @@ function chirp() {
 }
 export const banterActive = () => banterPlaying;
 export function cancelBanter() {
+  clearNews();
   clearTimeout(waitReply);
   if (dialogue) {
     dialogue.onended = dialogue.onerror = null;
@@ -1485,6 +1492,8 @@ export function cancelBanter() {
 export function playBanter(turns: BanterTurn[]) {
   if (
     !turns.length ||
+    (localStorage.captions !== "yes" &&
+      !turns.some((t) => t.clip && level("voice"))) ||
     performance.now() < priorityUntil ||
     performance.now() - lastPick < 2500 ||
     (voice && !voice.paused && !voice.ended)
@@ -1504,8 +1513,8 @@ export function playBanter(turns: BanterTurn[]) {
     );
     const advance = () => turn(i + 1);
     if (!line.clip || !level("voice")) {
-      if (!line.clip) chirp();
-      waitReply = window.setTimeout(advance, line.clip ? 3200 : 1100);
+      if (line.speaker === 9) chirp();
+      waitReply = window.setTimeout(advance, line.speaker === 9 ? 1100 : 3200);
       return;
     }
     const a = (dialogue = voice = new Audio("/" + line.clip));

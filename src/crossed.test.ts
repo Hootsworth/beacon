@@ -156,3 +156,13 @@ test("legacy chase save with windows migrates via upgrade", () => {
     movingPoint({ ...raw.calls[1].chase, resume: undefined }, 15),
   );
 });
+
+test("an expired pursuit leaves its report where the target escaped", () => {
+  const g = live();
+  const target = g.calls[1];
+  const end = movingPoint(target.chase!, target.chase!.end);
+  g.clock = target.chase!.end - 0.05;
+  target.left = 0.05;
+  tick(g);
+  expect(g.log.find((r) => r.id === target.id)?.pos).toEqual(end);
+});

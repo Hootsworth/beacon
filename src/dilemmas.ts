@@ -1,5 +1,5 @@
 import { finale, length, type Game } from "./game";
-import { mix } from "./season";
+import { mix, activeLine } from "./season";
 
 export type ConsequenceTag = {
   label: string;
@@ -291,7 +291,7 @@ export function checkDilemma(g: Game): number {
     ({ h }) => !used.has(h.id),
   );
   if (!available.length) return -1;
-  const onLine = available.filter(({ h }) => g.line.includes(h.speaker));
+  const onLine = available.filter(({ h }) => activeLine(g).includes(h.speaker));
   const pool = onLine.length ? onLine : available;
   const pick =
     pool[mix(s.seed + g.day * 31 + g.season * 97) % pool.length];
@@ -307,7 +307,7 @@ export function resolveDilemma(
   const idx = s.dilemma ?? -1;
   const call = HARD_CALLS[idx];
   if (!call) return null;
-  const speaker = g.line.includes(call.speaker) ? call.speaker : g.line[0];
+  const speaker = activeLine(g).includes(call.speaker) ? call.speaker : g.line[0];
   const option = call.options[choice];
   const summary = option.apply(g, speaker);
   s.dilemmaUsed ??= [];
@@ -343,7 +343,7 @@ export function popCallback(
     return null;
   }
   match.callbackDone = true;
-  const speaker = g.line.includes(match.speaker)
+  const speaker = activeLine(g).includes(match.speaker)
     ? match.speaker
     : g.line[0];
   return { speaker, text: call.options[match.choice].callback };

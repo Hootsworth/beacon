@@ -28,7 +28,7 @@ import {
 } from "./game";
 import { leaders, roles } from "./agency";
 import { moves, partner, otherSite, feats, medals } from "./partners";
-import { code } from "./season";
+import { code, activeLine } from "./season";
 import { Draft, ContractStatus } from "./Shift";
 import { Goals, Summary } from "./Roster";
 
@@ -82,7 +82,7 @@ export function Victory({ r }: { r: Report }) {
   );
 }
 export function Honors({ g }: { g: Game }) {
-  const ids = leaders(g).filter((i) => g.line.includes(i)),
+  const ids = leaders(g).filter((i) => activeLine(g).includes(i)),
     won =
       g.state !== "Lost" &&
       g.completed > 0 &&
@@ -183,7 +183,7 @@ export function ShiftComplete({
   const canReplay = g.agency.shift.reports.some((r) => r.time !== undefined);
   const crewCount = leaders(g).filter((i) => {
     const r = g.agency.shift.rows[i];
-    return g.line.includes(i) || r.wins > 0 || r.away > 0;
+    return activeLine(g).includes(i) || r.wins > 0 || r.away > 0;
   }).length;
   return (
     <div className="shiftComplete">
