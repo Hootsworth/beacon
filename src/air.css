@@ -1,0 +1,435 @@
+.airMap,
+.airMap > svg,
+.airRain,
+.airSweep {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.airQueue {
+  position: absolute;
+  top: 10%;
+  left: 1.2%;
+  z-index: 5;
+  width: min(15em, 22%);
+  pointer-events: none;
+  font: 600 0.77em var(--mono);
+}
+.airQueue button,
+.airDesk button,
+.airLaunch {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: var(--aqua);
+  background: #071d22;
+  border: 1px solid #44766e;
+  padding: 0.55em 0.85em;
+  font: inherit;
+  text-transform: uppercase;
+}
+.airQueue button,
+.airQueue section {
+  pointer-events: auto;
+}
+.airQueue section {
+  background: #071d22f5;
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid #437c79;
+  animation: airIn 0.24s ease-out;
+}
+.airQueue section button {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #305054;
+  text-align: left;
+}
+.airQueue .airRow {
+  position: relative;
+  color: var(--paper);
+  justify-content: space-between;
+  font: 700 1.38em "Barlow Condensed";
+}
+.airQueue small {
+  display: block;
+  font: 500 0.7rem var(--mono);
+  color: #93b9b1;
+  padding: 0.3em 0;
+}
+.airQueue section > small {
+  padding: 1em;
+}
+.airRow i {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: var(--aqua);
+  left: 0;
+}
+.airRow strong {
+  font: 600 0.8em var(--mono);
+}
+.airQueue button:hover,
+.airDesk button:hover,
+.airLaunch:hover {
+  background: #204f50;
+  color: white;
+}
+.airDesk {
+  margin: auto;
+  padding: 1.5em;
+  width: min(92vw, 28em);
+  background: linear-gradient(120deg, #14373b, #081d22 70%);
+  border: 1px solid #63ad9f;
+  color: var(--paper);
+  font: inherit;
+  box-shadow: 0 2em 6em #0009;
+  animation: airIn 0.24s ease-out;
+}
+.airDesk::backdrop {
+  background: #010d12db;
+}
+.airDesk header,
+.airDesk footer,
+.airDesk label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  background: none;
+  padding: 0.6em 0;
+}
+.airDesk header,
+.airLaunch {
+  color: var(--aqua);
+  font: 600 0.84em var(--mono);
+  letter-spacing: 0.1em;
+}
+.airDesk header button,
+.airLaunch {
+  margin-left: auto;
+}
+.airDesk h2,
+.airRecap h2 {
+  font-size: 2.15em;
+  text-transform: uppercase;
+  margin: 0.25em 0;
+}
+.airDesk label {
+  border-top: 1px solid #335052;
+}
+.airDesk select {
+  font: 600 0.85em var(--mono);
+  background: #05171c;
+  border: 1px solid #4e7876;
+  color: var(--aqua);
+  width: 7em;
+  padding: 0.3em;
+}
+.airDesk input {
+  accent-color: var(--gold);
+}
+.airDesk button.gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+.airDesk p,
+.airDesk > button {
+  margin: 1em 0;
+}
+.airAnalysis {
+  font-size: 0.9em;
+  max-height: 8em;
+  overflow: auto;
+}
+.airAnalysis summary {
+  color: var(--aqua);
+  cursor: pointer;
+}
+.airAnalysis span {
+  display: inline-block;
+  margin: 0.3em;
+}
+.airMedal,
+.airRecap {
+  animation: airIn 0.45s ease-out;
+  padding: 0.7em;
+  background: linear-gradient(110deg, #25464c, #0a2227);
+  border-left: 3px solid var(--gold);
+  color: var(--gold);
+}
+.airMedal {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.airMedal .face {
+  width: 2em;
+  height: 2em;
+  background-size: cover;
+}
+.airRecap {
+  max-height: 43vh;
+  overflow: auto;
+  padding: 1.3em;
+  color: var(--paper);
+}
+.airRecap small {
+  font: 600 0.78em var(--mono);
+  color: var(--aqua);
+}
+.airRecap > div {
+  display: flex;
+  align-items: flex-end;
+  height: 5em;
+  gap: 0.5em;
+  margin: 0.8em 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #65898833 0 1px,
+    transparent 1px 25%
+  );
+}
+.airRecap i {
+  flex: 1;
+  max-width: 4em;
+  transform-origin: bottom;
+  animation: airBars 0.5s both;
+}
+.airRecap p {
+  border-top: 1px solid #355359;
+  padding: 0.35em;
+}
+.airRecap strong {
+  float: right;
+  color: var(--gold);
+}
+.airRecap h3 {
+  margin: 0.6em 0;
+}
+.airSweep {
+  background: linear-gradient(
+    90deg,
+    transparent 10%,
+    #7bffe836 48%,
+    #9cffedaa 50%,
+    transparent 50.2%
+  );
+  animation: airBoot 1.2s both;
+}
+.airRain {
+  animation: airLightning 12s infinite;
+}
+.airRain i {
+  position: absolute;
+  width: 3px;
+  height: 16px;
+  border-radius: 60%;
+  background: linear-gradient(transparent, #abfaff6b);
+  animation: airDrop 3s linear infinite;
+}
+.airPatrol {
+  animation: airFly 43s linear infinite;
+}
+.airRotor {
+  animation: airSpin 0.6s linear infinite;
+}
+.airFlash {
+  animation: airLight 0.56s alternate infinite;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.airSmoke {
+  animation: airPuff 2.5s infinite;
+}
+.airFire {
+  animation: airBurn 0.57s alternate infinite;
+  filter: drop-shadow(0 0 8px #ff842b);
+}
+.airDark {
+  animation: airDim 4s infinite;
+  filter: blur(20px);
+}
+.airLock {
+  animation: airFocus 0.6s ease-out both;
+}
+.airStill * {
+  animation-play-state: paused !important;
+}
+.travel .face {
+  animation: airIn 0.3s ease-out;
+}
+.card.Ready:not(:hover):not(.picked):not(.talking) > .face {
+  animation: airBreathe 5s ease-in-out infinite;
+}
+.card:nth-child(even) > .face {
+  animation-delay: -2.1s !important;
+}
+.welcome .arrival strong {
+  animation: airIn 0.65s both;
+}
+@keyframes airIn {
+  from {
+    opacity: 0;
+    translate: 0 0.85em;
+  }
+}
+@keyframes airBreathe {
+  50% {
+    scale: 1.025;
+    translate: 0 -0.5%;
+  }
+}
+@keyframes airBars {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes airBoot {
+  from {
+    transform: translateX(-65%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes airLightning {
+  70%,
+  75%,
+  100% {
+    background: transparent;
+  }
+  71% {
+    background: #c7e8ff21;
+  }
+}
+@keyframes airDrop {
+  from {
+    transform: translate(0, -20px);
+  }
+  to {
+    transform: translate(-8vw, 80vh);
+  }
+}
+@keyframes airFly {
+  0% {
+    transform: translate(-120px, 140px) rotate(12deg);
+  }
+  50% {
+    transform: translate(830px, 310px) rotate(-11deg);
+  }
+  100% {
+    transform: translate(1750px, 100px) rotate(-12deg);
+  }
+}
+@keyframes airSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes airLight {
+  to {
+    opacity: 0.08;
+  }
+}
+@keyframes airPuff {
+  from {
+    transform: translate(0, -20px);
+    opacity: 0.8;
+  }
+  to {
+    transform: translate(42px, -119px) scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes airBurn {
+  to {
+    transform: skewX(14deg) scaleY(0.61);
+  }
+}
+@keyframes airDim {
+  0%,
+  40%,
+  100% {
+    opacity: 0.75;
+  }
+  45%,
+  65% {
+    opacity: 0.25;
+  }
+}
+@keyframes airFocus {
+  from {
+    transform: scale(4) rotate(45deg);
+    opacity: 0;
+  }
+}
+.reduced
+  :is(
+    .airMap *,
+    .airDesk,
+    .airRecap,
+    .airRecap i,
+    .airMedal,
+    .airQueue section,
+    .card > .face,
+    .travel .face,
+    .welcome .arrival strong
+  ) {
+  animation: none !important;
+}
+.reduced :is(.airSweep, .airRain, .airPatrol, .airSmoke) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .airMap *,
+    .airDesk,
+    .airRecap,
+    .airRecap i,
+    .airMedal,
+    .airQueue section,
+    .card > .face,
+    .travel .face,
+    .welcome .arrival strong
+  ) {
+    animation: none !important;
+  }
+  :is(.airSweep, .airRain, .airPatrol, .airSmoke) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) .map[data-focus] .city {
+    transform-origin: var(--origin);
+    animation: airLens 0.65s ease-out;
+  }
+}
+@keyframes airLens {
+  35% {
+    scale: 1.07;
+  }
+}
+.bottomline button {
+  color: inherit;
+  text-transform: uppercase;
+  pointer-events: auto;
+  font: inherit;
+}
+.bottomline button:hover {
+  color: var(--gold);
+}
+.airDesk footer {
+  flex-wrap: wrap;
+  flex-direction: row;
+}
+.airDesk footer button {
+  font-size: 0.88em;
+}
+.airQueue .airRow span {
+  overflow-wrap: anywhere;
+}

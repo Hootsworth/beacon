@@ -211,7 +211,7 @@ export function Roster({
   }
   function pick(id: number) {
     reset();
-    if (g.owned.includes(id)) heroLine(id);
+    if (g.owned.includes(id)) heroLine(id,g.seasonal.morale?g.seasonal.spirit[id]:0);
     else stopSelection();
     select(id);
     if (tab === 3) set(0);
@@ -599,7 +599,7 @@ export function Roster({
                           award(g);
                           celebrate(true);
                           effect("win");
-                          heroLine(i);
+                          heroLine(i,g.seasonal.morale?g.seasonal.spirit[i]:0);
                           set(0);
                           commit();
                         }}

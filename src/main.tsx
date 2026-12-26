@@ -1,3 +1,4 @@
+import {AirQueue,AirMap,Desk,Analysis,readPrefs,markerName,major} from "./AirDesk";
 import {Operations,FieldPanel} from "./Operations";
 import {Field} from "./Field";
 import {exercise,fieldTool,tagged,threat,mobility,villains} from "./manhunt";
@@ -504,7 +505,9 @@ function Result({ r }: { r: Report }) {
                 changed
               </small>
             )}
+            {r.promoted?.map(([i,level])=><div className="airMedal" key={i}><Face id={i}/> ★ {names[i]} · Level {level} · +1 point</div>)}
             <p>{r.note}</p>
+            <Analysis r={r}/>
             {r.revealed?.map((i) => (
               <Reveal id={i} key={i} />
             ))}
@@ -516,6 +519,13 @@ function Result({ r }: { r: Report }) {
 }
 const modes: Mode[] = ["Career", "Endless", "Roguelike"];
 function App({ save: s }: { save: Save }) {
+  const [desk,setDesk]=useState(false)
+  const [prefs,savePrefs]=useState(readPrefs)
+  const [queue,toggleQueue]=useState(localStorage.airQueue==="yes")
+  function flipQueue(){
+    localStorage.airQueue=queue?"no":"yes"
+    toggleQueue(!queue)
+  }
   const [operator, setOperator] = useState(
     sessionStorage.getItem("operator") ?? "",
   );
@@ -581,7 +591,7 @@ function App({ save: s }: { save: Save }) {
     end = ["Won", "Lost", "Break"].includes(g.state),
     pressure = !home && !!g.seasonal.choice.length,
     hardCall = !home && (g.seasonal.dilemma ?? -1) >= 0,
-    modal = pressure || hardCall || page || call || report || (!home && end);
+    modal = desk || pressure || hardCall || page || call || report || (!home && end);
   function practice(v?: Game) {
     if (!v) return;
     if (dirty.current) commit();
@@ -595,6 +605,7 @@ function App({ save: s }: { save: Save }) {
     setGame(v);
     setPage("Briefing");
   }
+  const load=g.calls.filter(c=>c.phase==="Open"||c.phase==="Decision").length
   const intense = g.calls.some(
     (c) =>
       c.phase !== "Returning" &&
@@ -604,10 +615,12 @@ function App({ save: s }: { save: Save }) {
     () =>
       soundtrack(
         !operator ? undefined : home || end ? "bay" : "shift",
-        !home && (paused || !!page || !!report || !!relay || !!field || hardCall),
+        desk || !home && (paused || !!page || !!report || !!relay || !!field || hardCall),
         intense,
+        prefs.weather ? g.weather : -1,
+        load,
       ),
-    [operator, home, end, paused, page, report, relay, field, hardCall, intense],
+    [operator, home, end, paused, page, report, relay, field, hardCall, intense, desk, prefs.weather, g.weather, load],
   );
   const paint = () => update((i) => i + 1),
     working = useRef(false),
@@ -690,7 +703,7 @@ function App({ save: s }: { save: Save }) {
     if (call) {
       if (!available(g, call, i)) return;
       if (chosen.includes(i)) stopSelection();
-      else if (call.phase === "Open" || canSupport(call)) heroLine(i);
+      else if (call.phase === "Open" || canSupport(call)) heroLine(i,g.seasonal.morale?g.seasonal.spirit[i]:0);
       if (call.phase !== "Open") {
         if (canSupport(call)) choose(chosen.includes(i) ? [] : [i]);
         return;
@@ -707,7 +720,7 @@ function App({ save: s }: { save: Save }) {
       return;
     }
     panel("Roster");
-    heroLine(i);
+    heroLine(i,g.seasonal.morale?g.seasonal.spirit[i]:0);
     setHero(i);
   }
   function chooseHardCall(choice: 0 | 1) {
@@ -810,7 +823,7 @@ function App({ save: s }: { save: Save }) {
       delta = Math.min(200, now - last.current);
     last.current = now;
     if (
-      field || relay ||
+      desk || field || relay ||
       pressure ||
       hardCall ||
       home ||
@@ -876,7 +889,7 @@ function App({ save: s }: { save: Save }) {
         paint();
       return;
     }
-    const urgent = g.calls.filter((c) => c.complication || c.rescue).length;
+    const urgent = g.calls.filter((c) => c.complication || c.rescue || c.critical).length;
     const previousReport = g.log[0];
     const prev = g.results.length,
       serial = g.serial,
@@ -914,7 +927,7 @@ function App({ save: s }: { save: Save }) {
       effect("win");
       cheer();
     } else if (
-      g.calls.filter((c) => c.complication || c.rescue).length > urgent
+      g.calls.filter((c) => c.complication || c.rescue || c.critical).length > urgent
     )
       radio(3);
     else if (latest !== previousReport && latest?.injured !== undefined)
@@ -1056,6 +1069,11 @@ function App({ save: s }: { save: Save }) {
   }, []);
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   keyHandler.current = (e: KeyboardEvent) => {
+    if (desk || e.altKey) return;
+    const key=e.code==="Space"?"Space":e.key.length===1?e.key.toUpperCase():e.key;
+    if (key===prefs.desk && !e.repeat && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && operator){
+      e.preventDefault();setDesk(true);return
+    }
     if (pressure || relay || field) return;
     if (hardCall) {
       if (e.key === "1" || e.key === "2") {
@@ -1080,7 +1098,7 @@ function App({ save: s }: { save: Save }) {
     if (home || page || (report && !call) || end) return;
     if (
       call &&
-      e.key === "Enter" &&
+      key === prefs.send &&
       chosen.length &&
       !(
         e.target instanceof HTMLButtonElement &&
@@ -1092,7 +1110,8 @@ function App({ save: s }: { save: Save }) {
     }
     if (/^[1-8]$/.test(e.key) && Number(e.key) <= capacity(g))
       select(g.line[+e.key - 1]);
-    if (e.code === "Space" && !call) {
+    if (key===prefs.queue && !call){e.preventDefault();flipQueue()}
+    if (key===prefs.pause && !call) {
       e.preventDefault();
       play();
     }
@@ -1229,9 +1248,11 @@ function App({ save: s }: { save: Save }) {
       notify("Could not save backup");
     }
   };
-  if (!operator && page !== "Conflict") return <Login enter={enter} />;
+  const consoleDialog=desk&&<Desk prefs={prefs} save={p=>{savePrefs(p);localStorage.beaconAir=JSON.stringify(p)}} close={()=>setDesk(false)}/>
+  if (!operator && page !== "Conflict") return <><Login enter={enter} settings={()=>setDesk(true)}/>{consoleDialog}</>;
   return (
     <main
+      style={{fontSize:prefs.scale+"%"}}
       className={
         "skin" +
         s.career.records.style +
@@ -1240,12 +1261,13 @@ function App({ save: s }: { save: Save }) {
         (cosmetic(1) ? "indigo" : "")
       }
     >
-      {field && (field.mode===6?<Relay seed={field.seed} advanced fortress practice finish={()=>tool(undefined)}/>:<Field mode={field.mode} seed={field.seed} practice={!field.call} finish={won=>{
+      {consoleDialog}
+      {field && (field.mode===6?<Relay suspended={desk} seed={field.seed} advanced fortress practice finish={()=>tool(undefined)}/>:<Field suspended={desk} mode={field.mode} seed={field.seed} practice={!field.call} finish={won=>{
         if(field.call){exercise(g,field.call,won);commit()}
         tool(undefined)
       }}/>)}
       {relay && (
-        <Relay
+        <Relay suspended={desk}
           advanced={g.day >= 3 || g.clock >= 120 || relay.raidSite!==undefined} fortress={relay.raidSite!==undefined} rewards={inCareer(g)}
           seed={g.seed ^ relay.id}
           finish={(won,bonus) => {
@@ -1361,8 +1383,10 @@ function App({ save: s }: { save: Save }) {
               {live ? (paused ? "Resume" : "Pause") : "Start shift"}
             </button>
           </header>
-          <section className="map">
+          <section className="map" data-focus={prefs.motion&&call&&major(call)&&!call.chase?"on":undefined}
+            style={call?{"--origin":project(sites[call.site]).map((d,i)=>d/(i?7:16)+"%").join(" ")} as React.CSSProperties:undefined}>
             <City g={g} light={light} />
+            {prefs.motion&&<AirMap g={g} focus={call} freeze={paused||!!page||desk||!!field||!!relay||!!report||hardCall||pressure}/>}
             <LinkMap g={g} />
             {warn <= 10 * g.agency.rooms[2] && (
               <div
@@ -1380,8 +1404,9 @@ function App({ save: s }: { save: Save }) {
               </div>
             )}
             <div className="scan" />
+            {!modal&&!end&&drag<0&&<AirQueue g={g} show={queue} hot={prefs.queue} toggle={flipQueue} open={open}/>}
             <div className="location">
-              <Radio size={17} /> MISTRAL BAY <span> / SECTOR 01</span>
+              <Radio size={17} /> MISTRAL BAY <span> / {eas?<b style={{color:"coral"}}>PRIORITY</b>:"SECTOR 01"}</span>
             </div>
             <div className={"atmosphere sky" + g.weather} />
             <button
@@ -1521,17 +1546,7 @@ function App({ save: s }: { save: Save }) {
                                 <TriangleAlert size={13} aria-hidden /> Escalated
                               </>
                             )
-                            : c.critical ||
-                              (c.chase
-                                ? { 1: "Courier", 3: "Express", 5: "Drone", 7: c.chase.vehicle === "Boat" ? "Speedboat" : "Getaway" }[
-                                    c.type
-                                  ]
-                                : "") ||
-                              (c.phase === "Decision"
-                                ? "Decision"
-                                : c.recruit >= 0
-                                  ? "Recruit"
-                                  : brief(c)[0])}
+                            : markerName(c)}
                         {!!c.crossing && (
                           <span className="barTrack">
                             <span
@@ -2293,6 +2308,7 @@ function App({ save: s }: { save: Save }) {
                       <h2>Settings</h2>
                       <small>Beacon dispatch console</small>
                     </div>
+                    <button className="airLaunch" onClick={()=>setDesk(true)}>Broadcast · {prefs.desk}</button>
                   </div>
                   <div
                     className="settingsTabs"
@@ -2346,11 +2362,11 @@ function App({ save: s }: { save: Save }) {
                               <dd>Select hero</dd>
                             </div>
                             <div>
-                              <dt>Enter</dt>
+                              <dt>{prefs.send}</dt>
                               <dd>Dispatch selected team</dd>
                             </div>
                             <div>
-                              <dt>Space</dt>
+                              <dt>{prefs.pause}</dt>
                               <dd>Pause or resume shift</dd>
                             </div>
                             <div>

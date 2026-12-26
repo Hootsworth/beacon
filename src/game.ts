@@ -324,6 +324,7 @@ export type Report = {
   target: number[];
   note: string;
   revealed?: number[];
+  promoted?: [number,number][];
   injured?: number;
   clutch?: boolean;
   rivalryResolved?: string;
@@ -1047,6 +1048,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
   let mentorship: [number, number] | undefined;
   const earned: string[] = [];
   const additions: string[] = [],
+    promoted: [number,number][] = [],
     revealed: number[] = [];
   if (delta)
     additions.push(
@@ -1167,6 +1169,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
         if (rookie.xp >= 3) {
           rookie.xp = 0;
           rookie.level++;
+          promoted.push([mentorPair.rookie,rookie.level]);
           rookie.points++;
         }
       }
@@ -1196,6 +1199,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       if (++h.xp >= 3 && h.level < 31) {
         h.xp = 0;
         h.level++;
+        promoted.push([i,h.level]);
         h.points++;
         additions.push(names[i] + " level " + h.level);
       }
@@ -1285,6 +1289,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     rivalryResolved,
     mentorship,
     revealed,
+    promoted,
     ok,
     team,
     target: target(g, c),

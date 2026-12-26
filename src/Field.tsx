@@ -43,11 +43,13 @@ export function powered(turns: number[]) {
   return { lit, won: false };
 }
 export function Field({
+  suspended = false,
   mode,
   seed,
   practice,
   finish,
 }: {
+  suspended?: boolean;
   mode: number;
   seed: number;
   practice: boolean;
@@ -78,6 +80,7 @@ export function Field({
     y = 50 + 30 * Math.cos(elapsed / 1100);
   const locked = Math.hypot(x - point[0], (y - point[1]) * 0.6) < 10;
   useEffect(() => {
+    if (suspended) return;
     if (done) {
       pulse(win ? "success" : "error");
       return;
@@ -86,7 +89,7 @@ export function Field({
       if (!document.hidden) setTime((t) => t + 50);
     }, 50);
     return () => clearInterval(timer);
-  }, [done, win]);
+  }, [done, win, suspended]);
   useEffect(() => {
     if (mode === 2 && locked && !done) {
       if (step >= 59) success(true);
@@ -95,8 +98,10 @@ export function Field({
   }, [elapsed]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if(suspended) return;
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopImmediatePropagation();
         finish(win);
         return;
       }

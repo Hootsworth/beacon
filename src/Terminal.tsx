@@ -162,7 +162,7 @@ const Skyline = memo(function Skyline() {
     </svg>
   );
 });
-export function Login({ enter }: { enter: (name: string) => void }) {
+export function Login({ enter,settings }: { enter: (name: string) => void; settings:()=>void }) {
   const [name, set] = useState("");
   return (
     <section className="terminal">
@@ -207,7 +207,7 @@ export function Login({ enter }: { enter: (name: string) => void }) {
       </form>
       <div className="bottomline">
         <span>MB–01 / Operations</span>
-        <span>Local session</span>
+        <button type="button" onClick={settings}>Broadcast settings</button>
       </div>
     </section>
   );

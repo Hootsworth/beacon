@@ -1,3 +1,4 @@
+import {AirRecap} from "./AirDesk";
 import {currentNotes,inCareer} from "./offDuty";
 import { portrait } from "./portraits";
 import { useEffect, useState } from "react";
@@ -171,7 +172,7 @@ export function ShiftComplete({
   practice: (v?: Game) => void;
   view: (r: Report) => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "crew">("overview");
+  const [tab, setTab] = useState<"overview" | "crew" | "radio">("overview");
   const unlocks = Array.from(
     new Set([
       ...(g.seasonal.awards ?? []),
@@ -202,8 +203,9 @@ export function ShiftComplete({
         >
           Crew &amp; replays ({crewCount})
         </button>
+        <button role="tab" aria-selected={tab==="radio"} onClick={()=>setTab("radio")}>Broadcast</button>
       </div>
-      {tab === "overview" ? (
+      {tab==="radio"?<AirRecap g={g}/>:tab === "overview" ? (
         <div className="shiftOverview">
           {(answered.length>0 || g.seasonal.signed >= 0 ||
             g.seasonal.date ||

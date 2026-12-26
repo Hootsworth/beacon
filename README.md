@@ -24,7 +24,15 @@ Resolving one linked emergency can change the other. Dispatch both teams early t
 | Enter | Dispatch the selected team |
 | Drag a portrait to a call | Send a single hero directly |
 | Space | Pause or resume between assignments |
+| Q | Toggle the call queue and select a call from the list |
+| B | Open Broadcast settings |
 | Esc | Close the current panel |
+
+### Broadcast
+
+Use **Try a call** in Broadcast settings to rehearse a rescue without changing your save. You can rebind the four operator shortcuts, scale the interface, and switch city effects and weather audio independently. The queue cycles through priority, time remaining, and arrival order.
+
+Open **Team vs target** on a completed call to compare the five stats and see how much the final chance differed from radar coverage. The **Broadcast** tab after a shift shows the calls in order and highlights the longest shot you won.
 
 ## Three ways to play
 

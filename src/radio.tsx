@@ -422,6 +422,7 @@ function mixScore() {
 }
 
 function mix() {
+  mixWeather();
   const source = musicSource();
   if (source !== "dispatch") {
     stopStation();
@@ -614,7 +615,7 @@ async function scoreLoop() {
       0.22,
     );
     source.playbackRate.setTargetAtTime(
-      name === "shift" && intensity && !quiet ? 1.065 : 1,
+      name === "shift" && !quiet ? 1 + pressure*.036 + (intensity?.055:0) : 1,
       ctx.currentTime,
       0.7,
     );
@@ -669,10 +670,15 @@ export function soundtrack(
   next: Track | undefined,
   soft: boolean,
   urgent = false,
+  sky = -1,
+  load = 0,
 ) {
+  weather=sky;
+  pressure=Math.min(1, Math.max(0,(load-2)/3));
   intensity = urgent;
   track = next;
   quiet = soft;
+  mixWeather();
   void score();
 }
 
@@ -687,6 +693,7 @@ function activate() {
     }
     if (context.state === "suspended") void context.resume().catch(() => {});
   }
+  mixWeather();
   void score();
 }
 window.addEventListener("keydown", activate);
@@ -753,7 +760,7 @@ export function stopSelection() {
   }
   pickAudio = undefined;
 }
-export function heroLine(id: number) {
+export function heroLine(id: number, morale=0) {
   stopSelection();
   if (
     performance.now() < priorityUntil ||
@@ -768,6 +775,11 @@ export function heroLine(id: number) {
     names[id] + " · " + replies[id][index],
     id === 9 ? undefined : "hero" + id + "-" + index,
   );
+  if(voice) {
+    voice.preservesPitch=true;
+    voice.playbackRate=1+Math.max(-2,Math.min(2,morale))*.027;
+  }
+  connection(id);
   pickAudio = voice;
 }
 export function cancelPick() {
@@ -817,6 +829,7 @@ export function SettingsPanel({
       stopSelection();
       cancelBanter();
     }
+    mixWeather();
     void score();
     paint((x) => x + 1);
     refresh();
@@ -1588,4 +1601,40 @@ export function pulse(
     tone.start(t);
     tone.stop(t + duration);
   });
+}
+
+// A two-pulse radio ident per transmitter, routed through the effects bus.
+function connection(id:number){
+  const ctx=context
+  if(!ctx||!level("fx")||!level("voice"))return
+  for(let i=0;i<2;i++){
+    const osc=ctx.createOscillator(),amp=ctx.createGain(),t=ctx.currentTime+i*.052
+    osc.frequency.value=i?990+110*Math.floor(id/4):440+95*(id%4)
+    amp.gain.setValueAtTime(0,t)
+    amp.gain.linearRampToValueAtTime(.038*level("fx"),t+.005)
+    amp.gain.exponentialRampToValueAtTime(.0001,t+.043)
+    osc.connect(amp).connect(ctx.destination)
+    osc.start(t);osc.stop(t+.047)
+  }
+}
+let pressure=0, weather=-1
+let air: {filter:BiquadFilterNode, gain:GainNode}|undefined
+function mixWeather(){
+  const ctx=context
+  if(!ctx)return
+  const gainValue=track==="shift"&&weather>=0&&!document.hidden?
+    [0.012,0.046,0.025,0.009][weather]*level("fx")*(quiet||isDucked()?.24:1):0
+  if(!air&&gainValue){
+    const source=ctx.createBufferSource(), noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
+    const samples=noise.getChannelData(0)
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+    source.buffer=noise;source.loop=true
+    const filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+    gain.gain.value=0;filter.type="lowpass"
+    source.connect(filter).connect(gain).connect(ctx.destination)
+    source.start();air={filter,gain}
+  }
+  if(!air)return
+  air.filter.frequency.setTargetAtTime([370,3900,180,1250][weather]??370,ctx.currentTime,.4)
+  air.gain.gain.setTargetAtTime(gainValue,ctx.currentTime,gainValue?.35:.04)
 }

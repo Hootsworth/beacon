@@ -19,11 +19,13 @@ export function Relay({
   seed,
   finish,
   advanced,
+  suspended = false,
   fortress = false,
   practice = false,
   rewards = false,
 }: {
   advanced: boolean;
+  suspended?: boolean;
   fortress?: boolean;
   practice?: boolean;
   rewards?: boolean;
@@ -33,19 +35,19 @@ export function Relay({
   const [s, set] = useState(() => signal(fortress)),
     [seconds, time] = useState(60),
     start = useRef(0);
-  // Like the shift clock, the challenge must freeze when the tab is hidden.
-  const [hidden, hide] = useState(document.hidden);
+  // Count the union of background time and settings time only once.
+  const [background, hide] = useState(document.hidden);
+  const hidden = background || suspended;
   useEffect(() => {
-    let since = document.hidden ? performance.now() : 0;
-    function visibility() {
-      const now = performance.now();
-      if (document.hidden) since = now;
-      else if (since && start.current) start.current += now - since;
-      hide(document.hidden);
-    }
+    const visibility = () => hide(document.hidden);
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
+  useEffect(() => {
+    if (!hidden || !start.current) return;
+    const since = performance.now();
+    return () => { start.current += performance.now() - since; };
+  }, [hidden]);
   const flip = advanced && !!(seed & 1);
   const layout = (fortress ? fortressNodes : nodes).map(([x, y]) => [
     x,
@@ -120,6 +122,7 @@ export function Relay({
   }, [done, win, hidden]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if(suspended) return;
       const d = [
         "arrowup",
         "arrowright",
