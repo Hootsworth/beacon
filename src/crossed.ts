@@ -98,9 +98,9 @@ export function notice(g: Game, text: string) {
   g.ops.event = text;
   g.ops.until = g.clock + 8;
 }
-export function road(g: Game, route: Point[], sites: Point[]) {
+export function road(g: Game, route: Point[], sites: Point[],closures=g.ops.closures) {
   if (route.length === 2) return false;
-  return g.ops.closures.some((site) => {
+  return closures.some((site) => {
     const [x, y] = sites[site];
     return route.slice(1).some(([u, v], i) => {
       const [a, b] = route[i],

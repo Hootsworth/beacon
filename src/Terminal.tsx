@@ -1,3 +1,4 @@
+import {FolderSearch,Crosshair} from "lucide-react";
 import {waiting} from "./offDuty";
 import {Moon} from "lucide-react";
 import { useState, memo } from "react";
@@ -246,6 +247,8 @@ export function Dashboard({
       <div className="hubBody">
         <div className="hubHeading">
           <h1>Operations</h1>
+            <button className="wantedLaunch" onClick={()=>panel("Most wanted")}><FolderSearch size={17}/> Most wanted · {career.cases.files[career.cases.target].clues.length}/3</button>
+            <button className="trainingLaunch" onClick={()=>panel("Field training")}><Crosshair size={16}/>Field training</button>
           <DispatchRadio variant="hub" />
           <span>
             Agency rank {rank(career)} &nbsp; / &nbsp; ${career.money}

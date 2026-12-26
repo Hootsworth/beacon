@@ -1,3 +1,5 @@
+import {assignedElsewhere,cases,caseReport,threat,tag,evidence,mobility,villains} from "./manhunt";
+import {inCareer} from "./offDuty";
 import {offDuty, mail, fileReport, away, strain, mastered} from "./offDuty";
 import { variant, rival } from "./pressure";
 import { records } from "./records";
@@ -260,6 +262,10 @@ export type Hero = {
   variant?: boolean;
 };
 export type Call = {
+  suspect?: number;
+  raidSite?: number;
+  fieldWin?: boolean;
+  order?: "breach"|"evacuate"|"withdraw"|"redirect"|"pursue";
   id: number;
   site: number;
   type: number;
@@ -343,6 +349,7 @@ export function fresh(mode: Mode = "Career", seed = Date.now() >>> 0) {
     seed,
     records: records(),
     duty: offDuty(),
+    cases: cases(),
     seasonal: season(seed),
     ops: operations(),
     agency: agency(),
@@ -422,6 +429,7 @@ export function start(mode: Mode, career?: Game, seed?: number) {
 }
 export const vital = ["Hospital", "Transit hub", "Water supply"];
 export function setup(g: Game) {
+  g.cases.raidUsed=false;
   g.spentPairs = [];
   g.ops = operations(g.ops.threat);
   nextRound(g);
@@ -459,6 +467,7 @@ export function setup(g: Game) {
       pursuit.left,
       type === 3 ? "Rail" : "Ground",
     );
+    if(inCareer(g)) tag(g,pursuit,g.cases.target);
     if (type === 7)
       pursuit.brief = [
         "Getaway van",
@@ -521,7 +530,7 @@ export function spawn(
   });
 }
 export const slots = (c: Call) =>
-  c.critical
+  c.critical || c.raidSite!==undefined
     ? 3
     : c.linked || c.special || c.chase
       ? 2
@@ -600,6 +609,7 @@ export function coverage(a: number[], b: number[]) {
 export function upgrade(g: Game) {
   g.records ??= records();
   g.duty ??= offDuty();
+  g.cases ??= cases();
   if (!g.seasonal) {
     g.seasonal = season(g.seed);
     const priority = [...g.calls].sort(
@@ -748,6 +758,7 @@ export function readyIn(g: Game, i: number) {
   );
 }
 export const canSupport = (c: Call) =>
+  !(c.suspect===5&&!c.mapped) &&
   ["Outbound", "Working", "Decision"].includes(c.phase) &&
   c.team.length < 3 &&
   c.support === undefined;
@@ -756,13 +767,14 @@ export function reinforce(g: Game, c: Call, i: number) {
     g.state !== "Live" ||
     !g.calls.includes(c) ||
     !canSupport(c) ||
-    away(g,i) ||
+    assignedElsewhere(g,c,i) || away(g,i) ||
     !g.line.slice(0, capacity(g)).includes(i) ||
     busy(g, i) ||
     g.heroes[i].rest
   )
     return false;
   c.team.push(i);
+  if(c.raidSite!==undefined)g.cases.raid?.teams[c.raidSite].push(i);
   c.support = i;
   c.supportAt = g.clock;
   c.supportRoute = routeFor(g, destination(c), [i]);
@@ -784,6 +796,7 @@ export function chance(g: Game, c: Call, ids: number[]) {
         ? 10
         : 6
       : 0) +
+    (c.fieldWin ? 12 : 0) + (c.order==="breach"?15:c.order==="pursue"?-8:0) +
     quirkOdds(g, c, ids, goal) +
     (c.move ? (c.move === "flashpoint" ? 15 : 0) : synergy(g, ids));
   return Math.max(
@@ -849,6 +862,11 @@ export function send(g: Game, id: number, team: number[], usePair = false) {
   if (plan.route.length === 2) g.seasonal.flown = true;
   recordChoice(g, usePair ? "technique" : "send", c.id, team);
   c.team = team.slice();
+  if(c.raidSite!==undefined&&g.cases.raid)g.cases.raid.teams[c.raidSite]=team.slice();
+  if(mobility(team)==="force"&&road(g,plan.route,sites)){
+    g.ops.closures=g.ops.closures.filter(site=>!road(g,plan.route,sites,[site]))
+    notice(g,"Route cleared · detour removed")
+  }
   c.goal = target(g, c);
   c.odds = chance(g, c, team);
   c.phase = "Outbound";
@@ -866,6 +884,10 @@ function routeFor(
     g.seasonal.challenge !== 2 &&
     g.weather !== 1 &&
     ids.some((i) => traits[i] === 6 && g.heroes[i].wins);
+  if(inCareer(g)&&!fly){
+    if(ids.includes(2)&&g.heroes[2].wins)return [start,end]
+    if(ids.includes(10)&&Math.abs(y)>=2)return [start,[start[0],y*.8],[x,y*.8],end]
+  }
   return fly
     ? [start, end]
     : [
@@ -890,14 +912,16 @@ function travel(g: Game, c: Call) {
       (1 - stats(g, c.team, c)[2] * 0.038) *
       travelFactor(g, c.team) *
       (c.move === "interceptor" ? 0.8 : 1) *
-      (g.ops.shortcut ? 0.75 : 1) +
-    (road(g, c.route, sites) ? 3 : 0)
+      (g.ops.shortcut ? 0.75 : 1) *
+      (inCareer(g)&&c.team.includes(13)?.82:1) +
+    (road(g, c.route, sites) && mobility(c.team)!=="force" ? 3 : 0) +
+    (threat(g,c,3)&&c.route.length>2&&mobility(c.team)!=="water"?4:0)
   );
 }
 export function available(g: Game, c: Call, i: number) {
   const job = busy(g, i);
   return (
-    !away(g,i) &&
+    !assignedElsewhere(g,c,i) && !away(g,i) &&
     g.line.slice(0, capacity(g)).includes(i) &&
     !g.heroes[i].rest &&
     (!job ||
@@ -935,7 +959,7 @@ export function deployment(g: Game, c: Call, team: number[], from?: Point) {
       eta,
       wait: eta,
       valid: eta <= c.chase.end - g.clock + 1e-6,
-      delayed: road(g, route, sites),
+      delayed: mobility(team)!=="force"&&road(g, route, sites),
       spot,
       spotFrac,
     };
@@ -947,7 +971,7 @@ export function deployment(g: Game, c: Call, team: number[], from?: Point) {
     eta,
     wait: eta,
     valid: true,
-    delayed: road(g, route, sites),
+    delayed: mobility(team)!=="force"&&road(g, route, sites),
   };
 }
 function setRoute(g: Game, c: Call, plan: ReturnType<typeof deployment>) {
@@ -966,6 +990,7 @@ export function command(g: Game, c: Call, action: "scan" | "close") {
     g.state !== "Live" ||
     !g.calls.includes(c) ||
     c.phase !== "Open" ||
+    threat(g,c,5) ||
     g.ops.charges < 1
   )
     return false;
@@ -1177,6 +1202,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     });
   } else {
     if (
+      c.order!=="withdraw" && c.order!=="evacuate" &&
       c.move !== "guard" &&
       c.move !== "wildfire" &&
       c.team.length &&
@@ -1229,6 +1255,9 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
       );
   }
   settleLink(g, c, ok, additions);
+  if(c.order==="evacuate"){g.rep=Math.min(100,g.rep+5);additions.push("Civilians safe · +5 reputation")}
+  if(c.order==="pursue"&&ok){g.money+=150;g.agency.shift.pay+=150;additions.push("Suspect caught · +$150")}
+  if(c.fieldWin)additions.push("Field support · +12 odds")
   const report = {
     title: brief(c)[0],
     time: g.clock,
@@ -1262,6 +1291,11 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     odds: c.odds,
     note: [note, ...additions].filter(Boolean).join(" · "),
   };
+  caseReport(g,c,report)
+  if(!ok&&threat(g,c,7)&&c.raidSite===undefined&&g.clock<100){
+    const site=sites.findIndex((_,i)=>!g.calls.some(v=>v.site===i))
+    if(site>=0){spawn(g,site,6);report.note+=" · Aftershock triggered a collapse"}
+  }
   fileReport(g,report,extraction(c)||!!c.rescue,c,names);
   record(g, c, report);
   g.log = [report, ...g.log].slice(0, 30);
@@ -1336,7 +1370,7 @@ export function tick(g: Game) {
         }
         break;
       case "Working": {
-        if (!c.critical && !c.linked && !c.special && c.id % 5 === 0) {
+        if (!c.critical && c.raidSite===undefined && !c.linked && !c.special && c.id % 5 === 0) {
           c.phase = "Decision";
           c.total = c.left = 18;
           break;
@@ -1417,6 +1451,13 @@ export function tick(g: Game) {
           call.left,
           type === 3 ? "Rail" : type === 5 ? "Air" : "Boat",
         );
+      }
+      if(inCareer(g)&&!g.cases.raid&&g.cases.files[g.cases.target].clues.length<3){
+        tag(g,call,g.cases.target)
+        if(g.cases.target===4&&!g.cases.raidUsed&&g.clock<20&&free.length>2){
+          spawn(g,free.find(i=>i!==call.site)!,7)
+          tag(g,g.calls[g.calls.length-1],4)
+        }
       }
     }
     g.next =
@@ -1718,21 +1759,113 @@ export function challengeGame(input: string, daily = false) {
 }
 
 export function finishHack(g: Game, c: Call, won: boolean) {
-  if (
-    !g.ops.hacked ||
-    c.phase !== "Open" ||
-    !g.calls.includes(c) ||
-    g.ops.hackSettled
-  )
-    return;
-  g.ops.hackSettled = true;
+  const raid = c.raidSite !== undefined;
+  if (c.phase !== "Open" || !g.calls.includes(c)) return;
+  if (raid) {
+    if (!g.cases.raid || g.cases.fortressUsed) return;
+    g.cases.fortressUsed = true;
+  } else {
+    if (!g.ops.hacked || g.ops.hackSettled) return;
+    g.ops.hackSettled = true;
+  }
   recordChoice(g, won ? "uplink" : "offline", c.id, []);
   if (!won) return;
+  const restore = threat(g, c, 2) ? 8 : 0;
   c.mapped = true;
-  c.left += 12;
-  c.total += 12;
+  evidence(g, c, "Relay intercept");
+  c.left += 12 + restore;
+  c.total += 12 + restore;
   if (c.chase) {
     c.chase.resume = { frac: chaseFrac(c.chase, g.clock), time: g.clock };
-    c.chase.end += 12;
+    c.chase.end += 12 + restore;
   }
+}
+
+export function raidSites(g: Game) {
+  const site = g.cases.files[g.cases.target].suspectSite;
+  const free = sites
+    .map((_, i) => i)
+    .filter((i) => !g.calls.some((c) => c.site === i));
+  return free.includes(site)
+    ? [site, ...free.filter((i) => i !== site)].slice(0, 2)
+    : free.slice(0, 2);
+}
+export function launchRaid(g: Game) {
+  const id = g.cases.target,
+    file = g.cases.files[id],
+    targets = raidSites(g);
+  if (
+    !inCareer(g) ||
+    !["Live", "Ready"].includes(g.state) ||
+    file.clues.length < 3 ||
+    g.cases.raidUsed ||
+    targets.length !== 2 ||
+    g.clock > 95
+  )
+    return false;
+  begin(g);
+  g.cases.raidUsed = true;
+  // The raid has its own relay, even if the investigation spent the shift uplink.
+  g.cases.fortressUsed = false;
+  g.cases.raid = { id, sites: targets, teams: [[], []], results: [null, null] };
+  targets.forEach((site, k) => {
+    spawn(g, site, k ? 7 : 8);
+    const c = g.calls[g.calls.length - 1];
+    c.raidSite = k;
+    c.total = c.left = 40 + k * 8;
+    c.brief = [
+      villains[id][0] + (k ? " · Intercept" : " · Hideout"),
+      k
+        ? "Seal the escape route. The hideout team needs you to stop the convoy."
+        : "Breach the hideout while a second team secures the exit.",
+      k
+        ? "Stop the convoy|Secure the perimeter"
+        : "Secure the vault|Disarm the guards",
+      k ? "44523" : "54435",
+    ];
+    tag(g, c, id);
+  });
+  return true;
+}
+export function intervene(g: Game, c: Call, order: NonNullable<Call["order"]>) {
+  if (
+    !inCareer(g) ||
+    g.state !== "Live" ||
+    !g.calls.includes(c) ||
+    c.order ||
+    !["Outbound", "Working"].includes(c.phase) ||
+    c.crossing
+  )
+    return false;
+  if (order === "evacuate" && c.raidSite !== undefined) return false;
+  if (order === "redirect") {
+    if (!c.chase || c.phase !== "Outbound" || c.left < 1) return false;
+    const start = at(c),
+      now = chaseFrac(c.chase, g.clock);
+    const eta = c.left * 0.68,
+      spotFrac = now + (c.chase.spotFrac! - now) * 0.68,
+      spot = along(c.chase.path, spotFrac);
+    setRoute(g, c, {
+      route: [start, spot],
+      eta,
+      valid: true,
+      delayed: false,
+      wait: eta,
+      spot,
+      spotFrac,
+    });
+  }
+  if (order === "breach") {
+    if (g.money < 75) return false;
+    g.money -= 75;
+    g.agency.shift.pay -= 75;
+  }
+  c.order = order;
+  if (order === "withdraw") {
+    const here = c.phase === "Outbound" ? at(c) : destination(c);
+    resolve(g, c, false, "Team withdrawn · no injuries");
+    c.route = routeFor(g, hq, c.team, here);
+    c.left = c.total = Math.max(1, Math.hypot(...here) * 1.3);
+  }
+  return true;
 }

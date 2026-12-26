@@ -1,3 +1,4 @@
+import { mobility, routeNames } from "./manhunt";
 import { rival } from "./pressure";
 import { charges, has } from "./season";
 import {
@@ -45,6 +46,15 @@ export function LinkMap({ g }: { g: Game }) {
           className="linkWire"
         />
       )}
+      {g.cases.raid && (
+        <polyline
+          points={pts(g.cases.raid.sites.map((i) => sites[i]))}
+          stroke="#ff7053"
+          strokeDasharray="14 8"
+          fill="none"
+          strokeWidth="4"
+        />
+      )}
       {o.closures.map((i) => (
         <g key={i} transform={"translate(" + project(sites[i]) + ")"}>
           <path
@@ -80,6 +90,16 @@ export function Plan({
   const field = free && !!busy(g, team[0]);
   return (
     <>
+      {c.raidSite !== undefined && g.cases.raid && (
+        <div className="chainText">
+          Win both sites with separate teams.{" "}
+          {g.cases.raid.results[1 - c.raidSite] === null
+            ? "Other site pending"
+            : g.cases.raid.results[1 - c.raidSite]
+              ? "Other site secured"
+              : "Other site lost"}
+        </div>
+      )}
       {c.linked && (
         <div className="chainText">
           <b>
@@ -149,6 +169,9 @@ export function Plan({
             </b>
             {!plan.valid && <span>Too late · try a faster team</span>}
             {field && <span>Solo · +5s rest</span>}
+            {mobility(team) !== "ground" && (
+              <span>{routeNames[mobility(team)]}</span>
+            )}
             {plan.delayed && <span>Includes 3s detour</span>}
           </div>
         </div>

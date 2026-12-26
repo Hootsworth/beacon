@@ -1,3 +1,8 @@
+import {Operations,FieldPanel} from "./Operations";
+import {Field} from "./Field";
+import {exercise,fieldTool,tagged,threat,mobility,villains} from "./manhunt";
+import {launchRaid} from "./game";
+import {FolderSearch} from "lucide-react";
 import {CrewRoom} from "./CrewRoom";
 import {waiting,away,fieldReply,inCareer,currentNotes} from "./offDuty";
 import { portrait } from "./portraits";
@@ -354,7 +359,7 @@ function Radar({
 }
 function Motion({ c, offset }: { c: Call; offset: number }) {
   const p = Math.min(1, (c.total - c.left + offset) / c.total),
-    blue = c.phase === "Outbound";
+    blue = c.phase === "Outbound", style=mobility(c.team);
   return (
     <>
       <svg className="trails" viewBox="0 0 1600 700" preserveAspectRatio="none">
@@ -369,7 +374,7 @@ function Motion({ c, offset }: { c: Call; offset: number }) {
                 ]),
               ),
             )}
-            stroke={blue ? "#6be6ff" : "#ffd15b"}
+            stroke={blue ? ({speed:"#ffe063",phase:"#d499ff",flight:"#8cfdff",force:"#ff9162",water:"#45bfff",stealth:"#a9d9c5",ground:"#6be6ff"})[style] : "#ffd15b"}
             strokeWidth="10"
             opacity={1 - i / 15}
             strokeLinecap="round"
@@ -377,7 +382,7 @@ function Motion({ c, offset }: { c: Call; offset: number }) {
         ))}
       </svg>
       <div
-        className={"travel " + (blue ? "blue" : "")}
+        className={"travel "+style+"Route " + (blue ? "blue" : "")}
         style={place(position(c.route, p))}
       >
         {c.team.map((i) => (
@@ -517,6 +522,7 @@ function App({ save: s }: { save: Save }) {
   const [home, setHome] = useState(
     !operator || sessionStorage.getItem("view") !== "map",
   );
+  const [field,tool]=useState<{mode:number;call?:Call;seed:number}>();
   const [relay, hack] = useState<Call>();
   function dashboard() {
     cancelBanter();
@@ -598,10 +604,10 @@ function App({ save: s }: { save: Save }) {
     () =>
       soundtrack(
         !operator ? undefined : home || end ? "bay" : "shift",
-        !home && (paused || !!page || !!report || !!relay || hardCall),
+        !home && (paused || !!page || !!report || !!relay || !!field || hardCall),
         intense,
       ),
-    [operator, home, end, paused, page, report, relay, hardCall, intense],
+    [operator, home, end, paused, page, report, relay, field, hardCall, intense],
   );
   const paint = () => update((i) => i + 1),
     working = useRef(false),
@@ -804,7 +810,7 @@ function App({ save: s }: { save: Save }) {
       delta = Math.min(200, now - last.current);
     last.current = now;
     if (
-      relay ||
+      field || relay ||
       pressure ||
       hardCall ||
       home ||
@@ -1050,7 +1056,7 @@ function App({ save: s }: { save: Save }) {
   }, []);
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   keyHandler.current = (e: KeyboardEvent) => {
-    if (pressure || relay) return;
+    if (pressure || relay || field) return;
     if (hardCall) {
       if (e.key === "1" || e.key === "2") {
         e.preventDefault();
@@ -1234,12 +1240,17 @@ function App({ save: s }: { save: Save }) {
         (cosmetic(1) ? "indigo" : "")
       }
     >
+      {field && (field.mode===6?<Relay seed={field.seed} advanced fortress practice finish={()=>tool(undefined)}/>:<Field mode={field.mode} seed={field.seed} practice={!field.call} finish={won=>{
+        if(field.call){exercise(g,field.call,won);commit()}
+        tool(undefined)
+      }}/>)}
       {relay && (
         <Relay
-          advanced={g.day >= 3 || g.clock >= 120}
+          advanced={g.day >= 3 || g.clock >= 120 || relay.raidSite!==undefined} fortress={relay.raidSite!==undefined} rewards={inCareer(g)}
           seed={g.seed ^ relay.id}
-          finish={(won) => {
+          finish={(won,bonus) => {
             finishHack(g, relay, won);
+            if(won&&bonus&&inCareer(g)){g.money+=bonus;g.agency.shift.pay+=bonus}
             if(!won&&inCareer(g)){
               const tape=scripts.find(s=>s.id==="hq-argent-wiretap");
               if(tape&&tape.pair.every(i=>activeLine(g).includes(i)&&!away(g,i)))
@@ -1447,11 +1458,13 @@ function App({ save: s }: { save: Save }) {
               const ratio = Math.min(1, liveLeft / (c.total || 1));
               return (
                 <React.Fragment key={c.id}>
+                  {c.phase==="Open"&&threat(g,c,1)&&<button className="phantom" title="Unverified signal" style={place(project(sites[(c.site+5)%sites.length]))} onClick={()=>open(c)}>◇ Echo</button>}
+                  {c.phase==="Open"&&threat(g,c,0)&&<div className="deadZone" style={place(project(markerPos))}/>}
                   {c.phase !== "Returning" && (
                     <button
                       style={place(project(markerPos))}
                       className={
-                        "marker " +
+                        "marker " + (tagged(g,c)?"marked ":"") +
                         (c.chase ? "movingTarget " : "") +
                         (c.linked ? "linked " : "") +
                         (drag >= 0 && (c.phase === "Open" || canSupport(c))
@@ -1497,6 +1510,8 @@ function App({ save: s }: { save: Save }) {
                         </i>
                       </span>
                       <em>
+                        {tagged(g,c)&&c.raidSite===undefined&&<b>{villains[c.suspect!][0]} · </b>}
+                        {inCareer(g)&&["Working","Outbound"].includes(c.phase)&&!c.order&&<b>Orders · </b>}
                         {c.linked && <Link2 size={13} />}
                         {c.crossing
                           ? "Backup"
@@ -1568,6 +1583,7 @@ function App({ save: s }: { save: Save }) {
               );
             })}
             <div className="tools">
+              {inCareer(g)&&<button title="Most wanted" aria-label="Most wanted" className={"casePin"+(g.cases.files[g.cases.target].clues.length===3?" readyRaid":"")} onClick={()=>panel("Most wanted")}><FolderSearch size={18}/>{g.cases.files[g.cases.target].clues.length}/3</button>}
               {[UserRoundCog, BookOpen, Maximize].map((I, i) => (
                 <button
                   key={i}
@@ -1916,7 +1932,7 @@ function App({ save: s }: { save: Save }) {
                   a={stats(g, selected, call)}
                   ghost={potential ? stats(g, potential, call) : undefined}
                   b={
-                    call.mapped || (!blind(g) && scoutCall(g, selected, call))
+                    call.mapped || (!threat(g,call,0)&&!blind(g) && scoutCall(g, selected, call))
                       ? target(g, call)
                       : undefined
                   }
@@ -2001,24 +2017,27 @@ function App({ save: s }: { save: Save }) {
                   Objectives {extraction(call) ? "· Extraction" : ""}
                 </h4>
                 <div className="pad">
-                  {brief(call)[2]
+                  <FieldPanel g={g} c={call} start={()=>{
+                    stopSelection();cancelBanter();tool({mode:fieldTool(call),call,seed:(g.seed^call.id)>>>0})
+                  }} commit={commit} close={close}/>
+                  {(threat(g,call,6)?"Verify badge to reveal instructions":brief(call)[2])
                     .split("|")
                     .map((x) => (
                       <p key={x}>› {x}</p>
                     ))}
-                  {call.phase === "Open" && !g.ops.hacked && (
+                  {call.phase === "Open" && (call.raidSite!==undefined?!g.cases.fortressUsed:!g.ops.hacked) && (
                     <button
                       className="hack"
                       title="Once per shift · Reveal target and gain 12s"
                       onClick={() => {
                         cancelBanter();
                         stopSelection();
-                        g.ops.hacked = true;
+                        if(call.raidSite===undefined)g.ops.hacked = true;
                         hack(call);
                         commit();
                       }}
                     >
-                      <Zap size={14} aria-hidden /> Hack relay · +12s
+                      <Zap size={14} aria-hidden /> {call.raidSite!==undefined?"Fortress relay":"Hack relay"} · +12s
                     </button>
                   )}
                   <PairButton
@@ -2028,7 +2047,7 @@ function App({ save: s }: { save: Save }) {
                     disabled={!deployable}
                     activate={() => dispatch(true)}
                   />
-                  <Commands g={g} c={call} commit={commit} />
+                  {!threat(g,call,5)&&<Commands g={g} c={call} commit={commit} />}
                   {hover >= 0 && (
                     <div className="preview">
                       <strong>
@@ -2109,6 +2128,11 @@ function App({ save: s }: { save: Save }) {
               inspect={view}
               retry={g.seasonal.opening ? () => practice(retry(g)) : undefined}
             />
+          ) : page==="Most wanted"||page==="Field training" ? (
+            <Operations g={s.career} lab={page==="Field training"} close={close} commit={commit} practice={mode=>tool({mode,seed:Date.now()>>>0})} canLaunch={g===s.career} raid={()=>{
+              if(g!==s.career||!launchRaid(g))return;
+              close();pause(false);setHome(false);sessionStorage.view="map";commit()
+            }}/>
           ) : page === "Off duty" ? (
             <CrewRoom g={s.career} commit={commit} close={close} />
           ) : page === "Roster" ? (

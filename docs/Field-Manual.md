@@ -12,6 +12,38 @@ Use Node and npm. Run `npm ci` on a fresh checkout, then `npm run build` and `np
 - Use the Career button to change mode. One side run can coexist with the Career save. Leaving a side run ends it. Endless starts from a copy of the current Career roster. Roguelike uses a fresh squad, six upgrade selections and a final shift with three threatened sites.
 - In Settings you can reduce motion, lock the lighting, enable subtitles, mute audio or adjust the voice and effects separately. Open the cloud icon to check offline readiness and view a backup. Finish the first load online before playing offline. The installed service worker caches the production build. Close old game tabs to activate an updated build.
 
+## Most Wanted
+
+On the dashboard, choose **Most wanted** to track one of eight suspects between Career shifts. The folder button on the map shows clue progress. Marked calls have a coral label. Win one, complete its field tool or restore its relay to collect a clue. A single incident can yield all three. Each suspect retains a separate file across shifts.
+
+| Suspect | Effect on marked calls | Field tool |
+| --- | --- | --- |
+| Blackout | Darkens the local map and conceals the target profile | Power routing |
+| Mirage | Projects a phantom marker | Security cameras |
+| Overclock | Takes eight seconds off the response window | Defuse panel |
+| Undertow | Adds four seconds to exposed ground routes | Triangulation |
+| The Broker | Coordinates a second robbery | Security cameras |
+| Static | Jams commands and backup | Frequency sync |
+| Doppel | Conceals the real objectives | Security cameras |
+| Aftershock | An early miss can trigger a collapse | Defuse panel |
+
+With three clues, open the folder and **Launch raid**. You need two free sites and at least 25 seconds left in the shift. You can also launch before clock-in. Send different heroes to the hideout and the intercept. Both teams must win to capture the suspect and earn $800. One loss lets the suspect escape, but you retain two clues. You get one raid per shift and one additional Fortress relay for either raid site.
+
+## In the Field
+
+**Field training** lets you try each tool without spending a live attempt. In a call, select the field tool above the objectives. The shift freezes for the puzzle. Success maps the target and adds 12 percentage points to the success chance, up to 100%. A failed or aborted attempt spends the tool for this call. You can still dispatch.
+
+- **Triangulation** — rotate the antennas to point at the star.
+- **Defuse panel** — repeat the six symbols on the matching pads or press 1–4.
+- **Satellite lock** — track the moving satellite with the pointer or arrow keys for three seconds total.
+- **Frequency sync** — tune both sliders until the waves overlap.
+- **Power routing** — rotate the tiles to join the two gold sockets.
+- **Security cameras** — switch feeds and select the suspect with the matching badge.
+
+Reopen a Career call while the team is traveling or working to issue **one field order**. Cut off a pursuit to reduce remaining travel time by 32%. Force entry costs $75 and adds 15 percentage points. Evacuation protects the crew from injury and adds five reputation, forfeiting scene evidence. Pursuing the suspect costs eight points of success chance but pays $150 on a win. Withdrawal counts as a miss and brings the team back without a new injury.
+
+The **Fortress** has a fourth bridge and a single-use crossing from node 5 to 6. Avoid the red node. Either optional gold cache adds $100 to a successful Career uplink. A flawless Career relay pays another $50. Training pays no rewards.
+
 ## Off Duty
 
 Open **Off Duty** on the dashboard or above the Career roster. The shift pauses while you read. Two heroes send requests before each shift. Check the inbox before clocking in if someone needs leave.

@@ -4,7 +4,8 @@ import { Radio, X } from "lucide-react";
 import {
   arrows,
   nodes,
-  gates,
+  bridge,
+  fortressNodes,
   packets,
   direction,
   sequence,
@@ -18,12 +19,18 @@ export function Relay({
   seed,
   finish,
   advanced,
+  fortress = false,
+  practice = false,
+  rewards = false,
 }: {
   advanced: boolean;
+  fortress?: boolean;
+  practice?: boolean;
+  rewards?: boolean;
   seed: number;
-  finish: (won: boolean) => void;
+  finish: (won: boolean, bonus: number) => void;
 }) {
-  const [s, set] = useState(signal),
+  const [s, set] = useState(() => signal(fortress)),
     [seconds, time] = useState(60),
     start = useRef(0);
   // Like the shift clock, the challenge must freeze when the tab is hidden.
@@ -40,10 +47,14 @@ export function Relay({
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
   const flip = advanced && !!(seed & 1);
-  const layout = nodes.map(([x, y]) => [x, flip ? 4 - y : y]);
+  const layout = (fortress ? fortressNodes : nodes).map(([x, y]) => [
+    x,
+    flip ? 4 - y : y,
+  ]);
   const win = s.at === 12,
     done = win || !seconds || s.errors >= 3,
-    gate = gates.includes(s.at) && !s.built.includes(s.at);
+    gate = bridge(s, s.at) && !s.built.includes(s.at);
+  const bonus = rewards ? (s.errors === 0 ? 50 : 0) + (s.cache ? 100 : 0) : 0;
   const [hunter, move] = useState(0);
   const pursuit = advanced && !!s.data.length && !done;
   const current = useRef(s);
@@ -122,12 +133,12 @@ export function Relay({
       if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
       if (e.key === "Enter" && done) {
         e.preventDefault();
-        finish(win);
+        finish(win, win ? bonus : 0);
         return;
       }
       if (e.key === "Escape") {
         if (s.coding && !done) press(-1);
-        else finish(win);
+        else finish(win, win ? bonus : 0);
       } else if (d >= 0) press(d % 4);
       else if (e.key.toLowerCase() === "e") press(-1);
       else return;
@@ -154,7 +165,8 @@ export function Relay({
         <div className="scopeTitle">
           <Radio size={15} aria-hidden />
           <span>
-            <b>BEACON</b> / SIGNAL RELAY
+            <b>BEACON</b> /{" "}
+            {fortress ? "FORTRESS · 5→6 ONE WAY" : "SIGNAL RELAY"}
           </span>
         </div>
         <div className="integrity">
@@ -163,7 +175,10 @@ export function Relay({
           ))}{" "}
           <span>LINK</span>　 <b>{seconds}s</b>
         </div>
-        <button className="scopeAbort" onClick={() => finish(win)}>
+        <button
+          className="scopeAbort"
+          onClick={() => finish(win, win ? bonus : 0)}
+        >
           {done ? "Return" : "Abort"}
           <X size={14} aria-hidden />
         </button>
@@ -201,10 +216,15 @@ export function Relay({
               <>
                 <p>
                   {win
-                    ? "Target revealed · 12 seconds added"
+                    ? practice
+                      ? "Training complete"
+                      : "Target revealed · 12 seconds added" +
+                        (bonus ? " · +$" + bonus : "")
                     : "No bonus. Your team can still respond."}
                 </p>
-                <button onClick={() => finish(win)}>Back to call →</button>
+                <button onClick={() => finish(win, win ? bonus : 0)}>
+                  Back to call →
+                </button>
               </>
             ) : (
               <>
@@ -241,7 +261,8 @@ export function Relay({
           </button>
         </div>
         <div className="dataGauge">
-          DATA COLLECTED　{s.data.length}/3　 ·　PATHS {s.built.length}/3
+          DATA COLLECTED　{s.data.length}/3　 ·　PATHS {s.built.length}/
+          {fortress ? 4 : 3}
           <div>
             {packets.map((i, n) => (
               <i key={i} className={n < s.data.length ? "lit" : ""} />

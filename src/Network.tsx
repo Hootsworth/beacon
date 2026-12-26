@@ -1,6 +1,6 @@
 import { Hammer, Check, RadioTower } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { connected, gates, links, packets, type Signal } from "./relay";
+import { connected, bridge, edges, packets, type Signal } from "./relay";
 import "./network.css";
 
 const point = ([x, y]: number[]) => ({
@@ -113,6 +113,7 @@ export function Network({
   hunter?: number;
   visit: (i: number) => void;
 }) {
+  const links = edges(s);
   const [x, y] = layout[s.at];
   return (
     <div className="scene">
@@ -151,15 +152,22 @@ export function Network({
         })}
         {layout.map((p, i) => {
           const here = s.at === i,
-            hub = gates.includes(i) && !s.built.includes(i),
+            hub = bridge(s, i) && !s.built.includes(i),
             shard = packets.includes(i) && !s.data.includes(i);
-          const label = hub
-            ? "Build"
-            : shard
-              ? "Data"
-              : i === 12
-                ? "Uplink"
-                : "";
+          const label =
+            i === 15
+              ? "Corrupt"
+              : i === 14 || i === 16
+                ? s.cache
+                  ? "Saved"
+                  : "Cache"
+                : hub
+                  ? "Build"
+                  : shard
+                    ? "Data"
+                    : i === 12
+                      ? "Uplink"
+                      : "";
           const adjacent = links.some((l) => l.includes(i) && l.includes(s.at));
           return (
             <button
@@ -168,6 +176,7 @@ export function Network({
               type="button"
               className={
                 "tile " +
+                (i === 15 ? "corrupt " : i >= 14 ? "cache " : "") +
                 (here ? "current " : adjacent ? "near " : "") +
                 (hub ? "forge" : shard ? "shard" : i === 12 ? "exit" : "")
               }
