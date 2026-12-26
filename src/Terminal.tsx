@@ -1,3 +1,5 @@
+import {waiting} from "./offDuty";
+import {Moon} from "lucide-react";
 import { useState, memo } from "react";
 import {
   ArrowRight,
@@ -305,14 +307,16 @@ export function Dashboard({
           })}
         </div>
         <nav>
-          {[Users, BookOpen, CalendarDays, Trophy, Settings, Cloud].map(
+          {[Users, Moon, BookOpen, CalendarDays, Trophy, Settings, Cloud].map(
             (Icon, k) => (
               <button
                 key={k}
+                className={k===1?"odLaunch":""}
                 onClick={() =>
                   panel(
                     [
                       "Roster",
+                      "Off duty",
                       "Call log",
                       "Challenges",
                       "Records",
@@ -326,6 +330,7 @@ export function Dashboard({
                 {
                   [
                     "Hero roster",
+                    "Off duty",
                     "Call log",
                     "Challenges",
                     "Records",
@@ -333,7 +338,7 @@ export function Dashboard({
                     "Saves",
                   ][k]
                 }
-                <ChevronRight />
+                {k===1&&waiting(career)?<span className="odCount">{waiting(career)}</span>:<ChevronRight />}
               </button>
             ),
           )}

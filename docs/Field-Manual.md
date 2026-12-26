@@ -12,6 +12,16 @@ Use Node and npm. Run `npm ci` on a fresh checkout, then `npm run build` and `np
 - Use the Career button to change mode. One side run can coexist with the Career save. Leaving a side run ends it. Endless starts from a copy of the current Career roster. Roguelike uses a fresh squad, six upgrade selections and a final shift with three threatened sites.
 - In Settings you can reduce motion, lock the lighting, enable subtitles, mute audio or adjust the voice and effects separately. Open the cloud icon to check offline readiness and view a backup. Finish the first load online before playing offline. The installed service worker caches the production build. Close old game tabs to activate an updated build.
 
+## Off Duty
+
+Open **Off Duty** on the dashboard or above the Career roster. The shift pauses while you read. Two heroes send requests before each shift. Check the inbox before clocking in if someone needs leave.
+
+- **Messages** lets you approve, decline or offer an easier goal. A lead must be in the first slot. A pair must win the same call. A successful original assignment also clears one fatigue. With morale enabled, keeping a promise adds one morale and breaking it costs one. Declining or skipping a request has no penalty.
+- Approved leave blocks assignments and backup until the next shift. Swap in a reserve through **Manage team** if you want coverage. The resting hero returns with zero fatigue.
+- **Bonds** shows each pairing's chemistry. A failed joint call adds tension, costing two percentage points per step up to four. Each shared win repairs one step. A volunteer can offer backup during selection. Dispatch together to ease tension and boost the volunteer's morale, decline to add tension, or send them to rest to clear one fatigue. You can also ignore the offer.
+- **Records** tracks personal bests from this update onward. Complete a hero's specialty three times for one second less recovery per call. Keep three promises to unlock the Midnight portrait. Select it here to equip or remove it.
+- **HQ recordings** plays archived conversations with a synchronized transcript. The audio follows the voice volume and mute settings.
+
 ## Partners and celebrations
 
 [Mission report](Mission.png) · [Shift awards](Honors.png)

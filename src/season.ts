@@ -1,3 +1,4 @@
+import {settle,away} from "./offDuty";
 import type { Call, Game } from "./game";
 import {
   evaluateMemo,
@@ -246,7 +247,7 @@ export function finish(g: Game) {
       const groveWorked = g.agency.shift.reports.some(
         (r) => r.crew?.includes(10) && (r.crew?.length ?? 0) >= 2,
       );
-      const calmOnDuty = g.line.includes(10) || g.line.includes(4);
+      const calmOnDuty = activeLine(g).some(i=>[10,4].includes(i)&&!away(g,i));
       g.heroes.forEach((h) => {
         const row = g.agency.shift.rows[h.id],
           worked = row.away >= 1;
@@ -263,6 +264,7 @@ export function finish(g: Game) {
           nextRefreshed.push(h.id);
           return;
         }
+        const injured = g.agency.shift.reports.some(r=>r.injured===h.id);
         const extraFatigue =
           h.id === 15 && worked && !calmOnDuty ? 1 : 0;
         const groveRelief =
@@ -278,7 +280,7 @@ export function finish(g: Game) {
           0,
           Math.min(
             5,
-            p.fatigue[h.id] +
+            p.fatigue[h.id] + Number(injured) +
               (worked
                 ? Math.max(0, (row.away >= 60 ? 2 : 1) + extraFatigue - groveRelief)
                 : -3),
@@ -294,6 +296,7 @@ export function finish(g: Game) {
       p.refreshed = nextRefreshed;
     }
     evaluateMemo(g);
+    settle(g);
   }
   if (g.mode === "Roguelike" && g.state === "Break") {
     p.draft = true;

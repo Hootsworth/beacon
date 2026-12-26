@@ -1,3 +1,4 @@
+import {away} from "./offDuty";
 import { finale, length, type Game } from "./game";
 import { mix, activeLine } from "./season";
 
@@ -112,7 +113,7 @@ export const HARD_CALLS: HardCall[] = [
             g.money += 150;
             g.agency.shift.pay += 150;
           }
-          g.line.forEach((id) => {
+          activeLine(g).filter(i=>!away(g,i)).forEach((id) => {
             g.seasonal.spirit[id] = clamp(g.seasonal.spirit[id] + 1, -2, 2);
           });
           shiftTrust(g, 10, -12);
@@ -140,7 +141,7 @@ export const HARD_CALLS: HardCall[] = [
           }
           const affected = new Set([speaker, 1, 3, 7, 15]);
           affected.forEach((id) => {
-            if (g.line.includes(id))
+            if (activeLine(g).includes(id)&&!away(g,id))
               g.seasonal.spirit[id] = clamp(g.seasonal.spirit[id] - 1, -2, 2);
           });
           return "Protocol held · +10 Civic Hall trust · −1 frontline morale";
@@ -291,7 +292,7 @@ export function checkDilemma(g: Game): number {
     ({ h }) => !used.has(h.id),
   );
   if (!available.length) return -1;
-  const onLine = available.filter(({ h }) => activeLine(g).includes(h.speaker));
+  const onLine = available.filter(({ h }) => activeLine(g).filter(i=>!away(g,i)).includes(h.speaker));
   const pool = onLine.length ? onLine : available;
   const pick =
     pool[mix(s.seed + g.day * 31 + g.season * 97) % pool.length];
@@ -307,7 +308,7 @@ export function resolveDilemma(
   const idx = s.dilemma ?? -1;
   const call = HARD_CALLS[idx];
   if (!call) return null;
-  const speaker = activeLine(g).includes(call.speaker) ? call.speaker : g.line[0];
+  const speaker = activeLine(g).filter(i=>!away(g,i)).includes(call.speaker) ? call.speaker : activeLine(g).find(i=>!away(g,i))!;
   const option = call.options[choice];
   const summary = option.apply(g, speaker);
   s.dilemmaUsed ??= [];
@@ -343,8 +344,8 @@ export function popCallback(
     return null;
   }
   match.callbackDone = true;
-  const speaker = activeLine(g).includes(match.speaker)
+  const speaker = activeLine(g).filter(i=>!away(g,i)).includes(match.speaker)
     ? match.speaker
-    : g.line[0];
+    : activeLine(g).find(i=>!away(g,i))!;
   return { speaker, text: call.options[match.choice].callback };
 }

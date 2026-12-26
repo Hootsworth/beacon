@@ -1,3 +1,4 @@
+import {away} from "./offDuty";
 import { activeLine } from "./season";
 import type { Game } from "./game";
 
@@ -588,7 +589,7 @@ export function pickBanter(
   seen: Set<string>,
   rand: () => number = Math.random,
 ): { id: string; turns: BanterTurn[] } | null {
-  const active=activeLine(g);
+  const active=activeLine(g).filter(i=>!away(g,i));
   if (active.length < 2) return null;
 
   const eligible = scripts

@@ -1,3 +1,4 @@
+import {away,inCareer} from "./offDuty";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -114,7 +115,7 @@ export function ShiftBrief({
       </div>
       <div className="dutyStrip">
         {g.line.slice(0, capacity(g)).map((i) => {
-          const restReq = needsBreak(g, i);
+          const restReq = away(g,i)||needsBreak(g, i);
           const freshHero = isRefreshed(g, i);
           return (
             <span
@@ -123,10 +124,10 @@ export function ShiftBrief({
                 restReq ? "breakReq" : freshHero ? "freshHero" : undefined
               }
             >
-              <span className="face" style={portrait(i)} />
+              <span className="face" style={portrait(i,inCareer(g)&&g.duty.files[i].foil)} />
               {restReq && (
                 <em className="dutyBadge break">
-                  <Coffee size={10} aria-hidden /> Break
+                  <Coffee size={10} aria-hidden /> {away(g,i)?"Leave":"Break"}
                 </em>
               )}
               {freshHero && !restReq && (
@@ -333,7 +334,7 @@ export function Challenges({ g, play }: { g: Game; play: (v: Game) => void }) {
         <div className="dutyStrip">
           {daily.line.slice(0, capacity(daily)).map((i) => (
             <span key={i}>
-              <span className="face" style={portrait(i)} />
+              <span className="face" style={portrait(i,inCareer(g)&&g.duty.files[i].foil)} />
               {names[i]}
             </span>
           ))}

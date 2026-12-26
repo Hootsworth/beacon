@@ -319,7 +319,7 @@ function armored(i: number) {
     path("M34 32L74 64 97 68ZM114 26L143 53 123 49Z", red)
   );
 }
-function print(i: number, shut = false, widePlate = false) {
+function print(i: number, shut = false, widePlate = false, midnight = false) {
   const c = accents[i],
     wide = [1, 3, 6, 8, 10, 13, 15].includes(i);
   const back: Record<number, string> = {
@@ -359,24 +359,36 @@ function print(i: number, shut = false, widePlate = false) {
   };
   const tilt = [-9, 5, 3, -4, -5, -8, 5, 8, -7, -4, -6, 6, -2, -8, 8, 4][i];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${widePlate ? "-80 0 360 200" : "0 0 200 200"}"><defs><pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle r="1.2" cx="2" cy="2" fill="${ink}"/></pattern></defs>
- <path fill="${tones[i]}" d="M-80 0H280V200H-80Z"/>${dot(105, 105, 80, i === 0 || i === 6 ? "#629aab" : paper)}
+ <path fill="${midnight ? "#302950" : tones[i]}" d="M-80 0H280V200H-80Z"/>${midnight ? dot(105, 105, 78, "#9481df") + ring(105, 105, 83, "#ffbc86", 1.6) + star(24, 47, 13) + star(177, 125, 10, brass) + star(181, 36, 8) + star(33, 137, 6, ice) : dot(105, 105, 80, i === 0 || i === 6 ? "#629aab" : paper)}
  <g opacity=".22">${path("M-80 124L280 -29V85L-80 233Z", "url(#dots)")}</g>
  <g transform="${[1, 3, 5, 7, 10, 12, 15].includes(i) ? "translate(200) scale(-1 1)" : ""}">
  ${back[i] ?? ""}${bust}${emblems[i] ?? ""}<g transform="rotate(${tilt} 105 100)">${skin[i] ? human(i, shut) : armored(i)}</g></g></svg>`;
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
 }
-const plates = tones.map(
-  (_, id) =>
-    ({
-      backgroundImage: print(id),
-      "--rest":
-        skin[id] && ![0, 2, 9, 11, 12].includes(id) ? print(id, true) : "none",
-    }) as CSSProperties,
-);
-export const portrait = (id: number) => plates[id];
-
+function plate(id: number, midnight = false) {
+  return {
+    backgroundImage: print(id, false, false, midnight),
+    "--rest":
+      skin[id] && ![0, 2, 9, 11, 12].includes(id)
+        ? print(id, true, false, midnight)
+        : "none",
+  } as CSSProperties;
+}
+const plates = tones.map((_, id) => plate(id));
+const night = new Map<number, CSSProperties>();
+export function portrait(id: number, midnight = false) {
+  if (!midnight) return plates[id];
+  if (!night.has(id)) night.set(id, plate(id, true));
+  return night.get(id)!;
+}
 const files = tones.map((backgroundColor, id) => ({
   backgroundColor,
   backgroundImage: print(id, false, true),
 }));
-export const dossierPortrait = (id: number) => files[id];
+export const dossierPortrait = (id: number, midnight = false) =>
+  midnight
+    ? {
+        backgroundColor: "#302950",
+        backgroundImage: print(id, false, true, true),
+      }
+    : files[id];

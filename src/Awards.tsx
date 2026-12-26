@@ -1,3 +1,4 @@
+import {currentNotes,inCareer} from "./offDuty";
 import { portrait } from "./portraits";
 import { useEffect, useState } from "react";
 import {
@@ -177,6 +178,7 @@ export function ShiftComplete({
       ...g.agency.shift.reports.flatMap((r) => r.earned ?? []),
     ]),
   );
+  const answered=inCareer(g)?currentNotes(g).filter(n=>n.state==="kept"||n.state==="broken"):[];
   const canReplay = g.agency.shift.reports.some((r) => r.time !== undefined);
   const crewCount = leaders(g).filter((i) => {
     const r = g.agency.shift.rows[i];
@@ -203,11 +205,12 @@ export function ShiftComplete({
       </div>
       {tab === "overview" ? (
         <div className="shiftOverview">
-          {(g.seasonal.signed >= 0 ||
+          {(answered.length>0 || g.seasonal.signed >= 0 ||
             g.seasonal.date ||
             g.seasonal.memo?.done ||
             unlocks.length > 0) && (
             <div className="shiftHighlights">
+              {answered.map(n=><button key={n.hero} className="pillChip" onClick={()=>panel("Off duty")}>{names[n.hero]} · {n.state==="kept"?"Promise kept":"Promise missed"}</button>)}
               {g.seasonal.signed >= 0 && (
                 <span className="pillChip">
                   <ContractStatus g={g} />

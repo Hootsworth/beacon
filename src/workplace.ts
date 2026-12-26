@@ -1,3 +1,4 @@
+import {away} from "./offDuty";
 import type { Call, Game } from "./game";
 import { mix } from "./season";
 
@@ -268,8 +269,8 @@ const MEMO_DEFS: MemoDef[] = [
 
 export function pickMemo(g: Game): ShiftMemo | null {
   if (g.mode !== "Career" || g.seasonal.practice) return null;
-  const eligible = MEMO_DEFS.filter((m) => g.line.includes(m.hero));
-  const pool = eligible.length ? eligible : MEMO_DEFS;
+  const pool = MEMO_DEFS.filter((m) => g.line.includes(m.hero) && !away(g,m.hero));
+  if (!pool.length) return null;
   const def = pool[mix(g.seasonal.seed + g.day * 53 + g.season * 17) % pool.length];
   return {
     id: def.id,

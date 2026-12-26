@@ -1,3 +1,4 @@
+import {away,inCareer} from "./offDuty";
 import { portrait, dossierPortrait } from "./portraits";
 import { activeLine } from "./season";
 import { PartnerFile } from "./Awards";
@@ -298,14 +299,14 @@ export function Roster({
           <div className="paper">
             {panel !== 3 && (
               <div className="identity" key={i}>
-                <div className="pose" style={dossierPortrait(i)} />
+                <div className="pose" style={dossierPortrait(i,inCareer(g)&&g.duty.files[i].foil)} />
                 <div>
                   <strong>{names[i]}</strong>
                   <b>
                     {roles[i]} · Level {h.level}
                   </b>
                   <span>
-                    {active ? "On duty" : owned ? "Reserve" : "Candidate"} · {h.wins} wins
+                    {away(g,i)?"On leave":active ? "On duty" : owned ? "Reserve" : "Candidate"} · {h.wins} wins
                     {career && g.seasonal.morale && (
                       <>
                         <br />
@@ -691,7 +692,7 @@ export function Roster({
             }
             onClick={() => pick(id)}
           >
-            <span className="face" style={portrait(id)} />
+            <span className="face" style={portrait(id,inCareer(g)&&g.duty.files[id].foil)} />
             <b>
               {names[id]}{" "}
               {!g.owned.includes(id) ? (

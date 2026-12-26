@@ -1,3 +1,4 @@
+import {offDuty, mail, fileReport, away, strain, mastered} from "./offDuty";
 import { variant, rival } from "./pressure";
 import { records } from "./records";
 import {
@@ -341,6 +342,7 @@ export function fresh(mode: Mode = "Career", seed = Date.now() >>> 0) {
     mode,
     seed,
     records: records(),
+    duty: offDuty(),
     seasonal: season(seed),
     ops: operations(),
     agency: agency(),
@@ -431,6 +433,7 @@ export function setup(g: Game) {
   g.completed = g.missed = g.saved = 0;
   g.next = 11;
   g.state = "Ready";
+  mail(g);
   g.calls = [];
   g.results = [];
   g.tip = "";
@@ -596,6 +599,7 @@ export function coverage(a: number[], b: number[]) {
 }
 export function upgrade(g: Game) {
   g.records ??= records();
+  g.duty ??= offDuty();
   if (!g.seasonal) {
     g.seasonal = season(g.seed);
     const priority = [...g.calls].sort(
@@ -666,6 +670,7 @@ export function upgrade(g: Game) {
   g.kits ??= 2;
   g.weather ??= 0;
   g.bonds ??= {};
+  mail(g);
   return g;
 }
 export const conditions = ["Clear", "Thunderstorm", "Dense fog", "Heatwave"];
@@ -679,15 +684,16 @@ export const trustSeconds = (g: Game, site: number) =>
   Math.trunc((g.trust[site] - 50) / 10);
 
 export function chemistry(g: Game, i: number, j: number) {
+  const tension = strain(g,i,j)*2;
   const riv = rivalryState(g, i, j);
   if (riv) {
-    if (!riv.resolved) return -5;
-    return Math.min(14, 8 + (g.bonds[bondKey(i, j)] ?? 0) * 2);
+    if (!riv.resolved) return -5 - tension;
+    return Math.min(14, 8 + (g.bonds[bondKey(i, j)] ?? 0) * 2) - tension;
   }
   return Math.min(
     12,
     (j === (i ^ 1) ? 5 : 0) + (g.bonds[bondKey(i, j)] ?? 0) * 2,
-  );
+  ) - tension;
 }
 export function synergy(g: Game, ids: number[]) {
   if (ids.length < 2) return 0;
@@ -718,7 +724,8 @@ export const restTime = (g: Game, c: Call, i: number) =>
       (g.heroes[i].pace === 1 ? 3 : g.heroes[i].pace === 2 ? -3 : 0) -
       (c.move === "relay" ? 5 : c.move === "interceptor" ? 7 : 0) +
       stacks(g, 2) * 3 -
-      (has(g, 3) ? 2 : 0) +
+      (has(g, 3) ? 2 : 0) -
+      Number(mastered(g,i)) +
       (g.mode === "Career" && g.seasonal.morale
         ? Math.max(0, g.seasonal.fatigue[i] - 2) - g.seasonal.spirit[i]
         : 0)) *
@@ -749,6 +756,7 @@ export function reinforce(g: Game, c: Call, i: number) {
     g.state !== "Live" ||
     !g.calls.includes(c) ||
     !canSupport(c) ||
+    away(g,i) ||
     !g.line.slice(0, capacity(g)).includes(i) ||
     busy(g, i) ||
     g.heroes[i].rest
@@ -889,6 +897,7 @@ function travel(g: Game, c: Call) {
 export function available(g: Game, c: Call, i: number) {
   const job = busy(g, i);
   return (
+    !away(g,i) &&
     g.line.slice(0, capacity(g)).includes(i) &&
     !g.heroes[i].rest &&
     (!job ||
@@ -1253,6 +1262,7 @@ function resolve(g: Game, c: Call, ok: boolean, note = "", ball?: Point) {
     odds: c.odds,
     note: [note, ...additions].filter(Boolean).join(" · "),
   };
+  fileReport(g,report,extraction(c)||!!c.rescue,c,names);
   record(g, c, report);
   g.log = [report, ...g.log].slice(0, 30);
   g.results = g.results.filter((r) => r.site !== c.site);
@@ -1498,6 +1508,7 @@ function allowResponse(g: Game, c: Call) {
   const soon = Math.min(
     ...g.line
       .slice(0, capacity(g))
+      .filter(i=>!away(g,i))
       .map((i) => readyIn(g, i) + deployment(g, c, [i]).eta),
   );
   c.total = c.left = Math.max(c.left, Math.ceil(soon) + 8);

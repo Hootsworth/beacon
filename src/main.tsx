@@ -1,3 +1,5 @@
+import {CrewRoom} from "./CrewRoom";
+import {waiting,away,fieldReply,inCareer,currentNotes} from "./offDuty";
 import { portrait } from "./portraits";
 import { Recap } from "./Recap";
 import { Relay } from "./RelayBoard";
@@ -36,7 +38,7 @@ import {
   cancelBanter,
   banterActive,
 } from "./radio";
-import { pickBanter, type BanterTurn } from "./banter";
+import { pickBanter, scripts, type BanterTurn } from "./banter";
 import { LinkMap, Plan, Commands, Guide } from "./Tactics";
 import { movingPoint } from "./crossed";
 import { available, deployment, brief } from "./game";
@@ -163,13 +165,13 @@ const time = (t: number) =>
     .join(":");
 const num = (n: number) => String(n).padStart(2, "0");
 
-function Face({ id }: { id: number }) {
+function Face({ id,midnight }: { id: number;midnight?:boolean }) {
   return (
     <span
       className="face"
       style={
         {
-          ...portrait(id),
+          ...portrait(id,midnight),
           "--blink": 5.1 + id * 0.23 + "s",
           "--delay": -id * 1.31 + "s",
         } as React.CSSProperties
@@ -624,9 +626,11 @@ function App({ save: s }: { save: Save }) {
   function close() {
     if (page === "Conflict") return;
     stopSelection();
+    if(page==="Off duty")cancelBanter();
     clearPanel();
   }
   function clearPanel() {
+    invite.current=undefined;
     show(undefined);
     preview(-1);
     setPage("");
@@ -664,6 +668,7 @@ function App({ save: s }: { save: Save }) {
       );
   }
   function open(c: Call) {
+    invite.current=undefined;
     preview(-1);
     if (c.phase === "Returning") return;
     if (g.state === "Ready") {
@@ -707,6 +712,7 @@ function App({ save: s }: { save: Save }) {
     setTimeout(() => notify(""), 3600);
     commit();
   }
+  const invite = useRef<{call:Call;lead:number;helper:number}|undefined>(undefined);
   function dispatch(usePair = false) {
     if (
       call &&
@@ -715,6 +721,9 @@ function App({ save: s }: { save: Save }) {
         : reinforce(g, call, chosen[0]))
     ) {
       const team = call.team.slice();
+      const accepted=invite.current;
+      if(accepted?.call===call&&team[0]===accepted.lead&&team.includes(accepted.helper))
+        fieldReply(g,accepted.lead,accepted.helper,"accept");
       clearPanel();
       if (call.support === chosen[0]) backupLine(chosen[0]);
       else {
@@ -903,7 +912,7 @@ function App({ save: s }: { save: Save }) {
     )
       radio(3);
     else if (latest !== previousReport && latest?.injured !== undefined)
-      injuryLine(latest.injured, activeLine(g).includes(4));
+      injuryLine(latest.injured, activeLine(g).includes(4)&&!away(g,4));
     else if (latest !== previousReport && latest?.rivalryResolved) {
       const def = RIVALRIES[latest.rivalryResolved];
       if (def) {
@@ -1069,7 +1078,7 @@ function App({ save: s }: { save: Save }) {
       chosen.length &&
       !(
         e.target instanceof HTMLButtonElement &&
-        e.target.closest(".commandBox,.chainText,.pairAction")
+        e.target.closest(".commandBox,.chainText,.pairAction,.odInvite")
       )
     ) {
       e.preventDefault();
@@ -1121,7 +1130,7 @@ function App({ save: s }: { save: Save }) {
           now - lastTrackQuipAt.current < 25000
         )
           return;
-        const quip = trackQuip(item.id, activeLine(g));
+        const quip = trackQuip(item.id, activeLine(g).filter(i=>!away(g,i)));
         if (!quip) return;
         quippedTracks.current.add(item.id);
         lastTrackQuipAt.current = now;
@@ -1193,6 +1202,10 @@ function App({ save: s }: { save: Save }) {
     !!chosen.length &&
     chosen.every((i) => available(g, call, i)) &&
     (supporting ? canSupport(call) : deployment(g, call, chosen).valid);
+  const volunteer = call && assignment && inCareer(g) && !g.duty.radioUsed &&
+    !supporting && slots(call)>1 && chosen.length===1 && !busy(g,chosen[0])
+    ? activeLine(g).filter(i=>i!==chosen[0]&&!busy(g,i)&&available(g,call,i)&&deployment(g,call,[chosen[0],i]).valid)
+      .sort((a,b)=>Number(b===(chosen[0]^1))-Number(a===(chosen[0]^1)))[0] : undefined;
   const remaining =
     g.mode === "Endless" ? g.clock : Math.max(0, length(g) - g.clock);
   const reopen = async (v: Save, other: Save) => {
@@ -1227,6 +1240,11 @@ function App({ save: s }: { save: Save }) {
           seed={g.seed ^ relay.id}
           finish={(won) => {
             finishHack(g, relay, won);
+            if(!won&&inCareer(g)){
+              const tape=scripts.find(s=>s.id==="hq-argent-wiretap");
+              if(tape&&tape.pair.every(i=>activeLine(g).includes(i)&&!away(g,i)))
+                playBanter(tape.lines.map(([slot,text],k)=>({speaker:tape.pair[slot],text,clip:"comms-"+tape.id+"-"+k+".mp3"})));
+            }
             hack(undefined);
             commit();
           }}
@@ -1580,7 +1598,7 @@ function App({ save: s }: { save: Save }) {
                       <Radio size={18} />
                     </span>
                   ) : (
-                    <Face id={comms.speaker} />
+                    <Face id={comms.speaker} midnight={inCareer(g)&&g.duty.files[comms.speaker].foil} />
                   )}
                   <div>
                     <small>
@@ -1631,7 +1649,7 @@ function App({ save: s }: { save: Save }) {
                 <Users size={15} /> ACTIVE ROSTER &nbsp; / &nbsp;{" "}
                 {
                   activeLine(g)
-                    .filter((i) => !busy(g, i) && !g.heroes[i].rest).length
+                    .filter((i) => !away(g,i) && !busy(g, i) && !g.heroes[i].rest).length
                 }{" "}
                 READY
               </span>
@@ -1659,6 +1677,7 @@ function App({ save: s }: { save: Save }) {
                   "s"
                 )}
               </span>
+              {inCareer(g)&& !assignment && <button onClick={()=>panel("Off duty")}><Coffee size={14}/> Off duty {waiting(g)||""}</button>}
               <button onClick={() => panel("Roster")}>
                 Manage team <ArrowUpRight size={15} />
               </button>
@@ -1670,7 +1689,7 @@ function App({ save: s }: { save: Save }) {
                   relay =
                     job?.phase === "Returning" &&
                     (job.relay !== i || (has(g, 4) && (job.hops ?? 1) < 2)),
-                  state = job
+                  state = away(g,i) ? "Leave" : job
                     ? job.phase === "Returning"
                       ? "Returning"
                       : "Busy"
@@ -1738,7 +1757,7 @@ function App({ save: s }: { save: Save }) {
                     }
                     disabled={!!assignment && !available(g, call!, i)}
                   >
-                    <Face id={i} />
+                    <Face id={i} midnight={inCareer(g)&&g.duty.files[i].foil} />
                     {state !== "Ready" && <span className="veil" aria-hidden />}
                     <span className="status">
                       {state !== "Ready" ? stateLabel : num(k + 1)}
@@ -1754,6 +1773,7 @@ function App({ save: s }: { save: Save }) {
                         />
                       </span>
                     )}
+                    {state==="Ready" && !needsBreak(g,i) && currentNotes(g).some(n=>n.state==="promised"&&n.hero===i) && <span className="breakSlip">Promise</span>}
                     {state === "Ready" && needsBreak(g, i) && (
                       <span className="breakSlip" title="Requested a break">
                         <Coffee size={10} aria-hidden /> Break
@@ -1928,7 +1948,19 @@ function App({ save: s }: { save: Save }) {
                           ? call.team.length + Number(canSupport(call))
                           : slots(call),
                       },
-                      (_, j) => (
+                      (_, j) => j===1 && volunteer!==undefined ? (
+                        <div className="odInvite" key={j}>
+                          <strong>{names[volunteer]} · Need backup?</strong>
+                          <div>{(["accept","decline","redirect"] as const).map((v,k)=>
+                            <button key={v} title={["+1 morale and ease tension","Adds tension between these heroes","Send to rest · −1 fatigue"][k]} onClick={()=>{
+                              if(v==="accept"){
+                                invite.current={call,lead:chosen[0],helper:volunteer};
+                                select(volunteer);
+                              } else fieldReply(g,chosen[0],volunteer,v);
+                              commit();
+                            }}>{["Join","Decline","Rest"][k]}</button>)}</div>
+                        </div>
+                      ) : (
                         <button
                           key={j}
                           onClick={() =>
@@ -1936,7 +1968,7 @@ function App({ save: s }: { save: Save }) {
                           }
                         >
                           {selected[j] != null ? (
-                            <Face id={selected[j]} />
+                            <Face id={selected[j]} midnight={inCareer(g)&&g.duty.files[selected[j]].foil} />
                           ) : (
                             <Plus />
                           )}
@@ -2077,6 +2109,8 @@ function App({ save: s }: { save: Save }) {
               inspect={view}
               retry={g.seasonal.opening ? () => practice(retry(g)) : undefined}
             />
+          ) : page === "Off duty" ? (
+            <CrewRoom g={s.career} commit={commit} close={close} />
           ) : page === "Roster" ? (
             <Roster
               g={g}

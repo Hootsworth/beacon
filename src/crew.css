@@ -1,0 +1,446 @@
+.scrim:has(.crewRoom) {
+  background: #07131df5;
+}
+.crewRoom {
+  --od: #112433;
+  --peach: #ffae85;
+  --lilac: #c8b9ff;
+  --page: #fff1d5;
+  width: min(92vw, 156vh);
+  height: 91vh;
+  display: grid;
+  grid-template-rows: 20% minmax(0, 1fr);
+  color: var(--page);
+  background: var(--od);
+  font-size: min(1.32vw, 2.28vh);
+  border: 1px solid #48566b;
+  animation: arrive 0.28s both;
+}
+.odHead,
+.odHead > div,
+.odDesk,
+.odBio,
+.odFile,
+.odPhoto {
+  position: relative;
+}
+.odHead,
+.odHead small,
+.odDesk small,
+.odBody aside h3,
+.odBody aside button,
+.odTape > div,
+.odPair,
+.odHistory,
+.odChoices,
+.odMeter {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.odHead {
+  justify-content: space-between;
+  padding: 0 2em;
+  overflow: hidden;
+}
+.sunset {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.odHead h1 {
+  margin: 0.06em 0 0;
+  font-size: 4.4em;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  transform: skew(-9deg);
+}
+.odHead button {
+  z-index: 1;
+  align-self: start;
+  margin-top: 1.3em;
+  background: #102031;
+  padding: 0.5em 0.9em;
+  font-size: 0.88em;
+}
+.crewRoom small,
+.odTape > div:first-child,
+.odHistory,
+.odMeter {
+  font: 0.72em var(--mono);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.odHead small {
+  color: var(--peach);
+}
+.odBody {
+  display: grid;
+  grid-template-columns: 21% 31% minmax(0, 1fr);
+  min-height: 0;
+  padding: 1em;
+  gap: 1em;
+}
+.odBody aside,
+.odFile,
+.odDesk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.odBody aside > div,
+.odContent,
+.odBio {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #667282 transparent;
+}
+.odBody aside h3 {
+  font-size: 1em;
+  margin: 0;
+  padding: 0.65em 0.45em;
+  border-bottom: 1px solid #496072;
+}
+.odBody em,
+.odCount {
+  margin-left: auto;
+  color: #10232d;
+  background: var(--peach, #ffae85);
+  padding: 0.1em 0.45em;
+  font: 0.82em var(--mono);
+  border-radius: 1em;
+}
+.odBody aside button,
+.odPair {
+  width: 100%;
+  padding: 0.56em;
+  justify-content: start;
+  text-align: left;
+  border-bottom: 1px solid #47536666;
+}
+.odBody aside button[aria-pressed="true"] {
+  background: #303653;
+  box-shadow: inset 3px 0 var(--peach);
+}
+.odBody aside button span,
+.odPair > span {
+  width: 2.65em;
+  aspect-ratio: 1;
+  flex: none;
+  background: center/cover;
+}
+.odBody aside button small,
+.odPair small {
+  display: block;
+  font-size: 0.62em;
+  margin-top: 0.25em;
+  color: #b1bcd3;
+}
+.odBody aside button i {
+  background: var(--peach);
+  width: 0.48em;
+  height: 0.48em;
+  border-radius: 100%;
+  margin-left: auto;
+}
+.odBody aside button svg {
+  margin-left: auto;
+  color: var(--aqua);
+}
+.odFile,
+.odContent {
+  animation: arrive 0.26s both;
+}
+.odFile {
+  background: var(--page);
+  color: var(--od);
+}
+.odPhoto {
+  flex: 1;
+  min-height: 0;
+  background: center 34% / cover;
+}
+.odPhoto small {
+  position: absolute;
+  left: 1em;
+  bottom: 1em;
+  background: var(--od);
+  color: white;
+  padding: 0.5em 0.8em;
+}
+.odBio {
+  padding: 1.1em 1.25em;
+  flex: none;
+  max-height: 52%;
+}
+.odBio h2,
+.odContent h2 {
+  font-size: 2.1em;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  margin: 0.18em 0;
+}
+.odBio > b {
+  color: #984034;
+  font-size: 0.94em;
+  text-transform: uppercase;
+}
+.odBio p,
+.odContent p {
+  font-size: 1em;
+  line-height: 1.3;
+  margin: 0.5em 0 0.8em;
+}
+.odMeter {
+  margin-top: 0.55em;
+}
+.odMeter span {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  width: 50%;
+}
+.odMeter i {
+  height: 0.65em;
+  flex: 1;
+  background: #dcd3c2;
+}
+.odMeter i.lit {
+  background: #187972;
+}
+.odMeter.m1 i.lit {
+  background: #ca5d40;
+}
+.odMeter b {
+  width: 3ch;
+  text-align: right;
+}
+.odDesk {
+  background: #1b2d40;
+}
+.odDesk nav {
+  display: flex;
+}
+.odDesk nav button {
+  flex: 1;
+  padding: 0.85em 0.2em;
+  color: #c7c4df;
+  background: #25354b;
+  font-size: 0.92em;
+}
+.odDesk nav button[aria-pressed="true"] {
+  background: var(--lilac);
+  color: #192134;
+}
+.odContent {
+  padding: 1.5em 1.6em;
+  flex: 1;
+  min-height: 0;
+}
+.odContent > small {
+  color: var(--peach);
+  margin-bottom: 1.1em;
+}
+.odContent p {
+  color: #b8c8d7;
+}
+.odContent .odQuote {
+  font-size: 1.26em;
+  color: #fff4df;
+  max-width: 32em;
+}
+.odChoices {
+  flex-wrap: wrap;
+  gap: 0.55em;
+}
+.odChoices button,
+.odEquip,
+.odTape button {
+  background: var(--peach);
+  color: var(--od);
+  padding: 0.65em 0.9em;
+  font-size: 0.91em;
+}
+.odChoices button + button,
+.odTape button:last-child:not(:first-child) {
+  background: #32465a;
+  color: #fff1dc;
+}
+.odChoices button:last-child {
+  background: transparent;
+}
+.odOutcome {
+  border-left: 3px solid var(--aqua);
+  padding-left: 0.9em;
+  color: var(--aqua);
+}
+.odHistory {
+  justify-content: space-between;
+  padding: 0.85em 0;
+  border-bottom: 1px solid #526276;
+  color: #d3dae2;
+}
+.odHistory b {
+  color: var(--peach);
+}
+.odContent h3 {
+  margin: 0.7em 0 0.3em;
+  font-size: 1.1em;
+}
+.odContent progress {
+  accent-color: var(--peach);
+  width: 100%;
+  height: 0.6em;
+}
+.odPair b {
+  margin-left: auto;
+  color: var(--aqua);
+}
+.odTape {
+  padding: 1em 1.6em;
+  background: #303653;
+  color: #f1eaff;
+}
+.odTape > div:first-child {
+  color: var(--lilac);
+  margin-bottom: 0.7em;
+}
+.odTape span {
+  margin-left: auto;
+}
+.odTape button {
+  border-radius: 50%;
+  width: 2.35em;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--lilac);
+}
+.odWave {
+  height: 2em;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+.odWave i {
+  flex: 1;
+  background: #af9ed9;
+  border-radius: 1em;
+}
+.odWave.listening i {
+  animation: levels 0.5s alternate infinite ease-in-out;
+  background: var(--peach);
+}
+@keyframes levels {
+  to {
+    transform: scaleY(0.26);
+  }
+}
+.odTape p {
+  font-size: 0.93em;
+  line-height: 1.22;
+  min-height: 2.44em;
+  margin: 0.4em 0 0;
+}
+.odTape p:first-letter {
+  text-transform: uppercase;
+}
+main .hubBody nav:has(.odLaunch) {
+  grid-template-columns: 1.18fr 1.15fr 1fr 1.2fr 1fr 1fr 0.85fr;
+}
+main .hubBody nav button.odLaunch {
+  background: #343251;
+  color: #e6dcff;
+  border-color: #9387b1;
+}
+main .hubBody nav button.odLaunch svg {
+  color: #ffc598;
+}
+.odInvite {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22em;
+  font-size: 0.88em;
+  max-width: 65%;
+}
+.odInvite strong {
+  line-height: 1.1;
+}
+.odInvite div {
+  display: flex;
+  gap: 0.3em;
+}
+.slots .odInvite button {
+  background: #173747;
+  color: var(--paper);
+  font-size: 0.9em;
+  border: none;
+  padding: 0.4em;
+  width: auto;
+  height: auto;
+}
+.slots .odInvite button:first-child {
+  background: #197068;
+}
+@media (max-aspect-ratio: 1.5) {
+  .crewRoom {
+    height: min(89vh, 71vw);
+  }
+  main .hubBody nav:has(.odLaunch) button {
+    padding: 0.3em;
+    gap: 0.32em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .odWave i {
+    animation: none !important;
+  }
+}
+.reduced .odWave i {
+  animation: none;
+}
+
+.odPhoto.foil:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    #fff6 48%,
+    transparent 61%
+  );
+  animation: odShine 1s both;
+  pointer-events: none;
+}
+@keyframes odShine {
+  from {
+    translate: -105%;
+  }
+  to {
+    translate: 105%;
+  }
+}
+.odPhoto {
+  overflow: hidden;
+}
+.card.Leave .face {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.card.Leave .status {
+  background: #3d3456;
+  color: #eadcff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .odPhoto.foil:after {
+    display: none;
+  }
+}
+.reduced .odPhoto.foil:after {
+  display: none;
+}

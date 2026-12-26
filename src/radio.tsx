@@ -1489,13 +1489,18 @@ export function cancelBanter() {
   mix();
   window.dispatchEvent(new CustomEvent("comms", { detail: null }));
 }
-export function playBanter(turns: BanterTurn[]) {
+export function replayComms(turns: BanterTurn[]) {
+  stopSelection();
+  voice?.pause();
+  playBanter(turns, true);
+}
+export function playBanter(turns: BanterTurn[], replay = false) {
   if (
     !turns.length ||
     (localStorage.captions !== "yes" &&
       !turns.some((t) => t.clip && level("voice"))) ||
-    performance.now() < priorityUntil ||
-    performance.now() - lastPick < 2500 ||
+    (!replay && (performance.now() < priorityUntil ||
+    performance.now() - lastPick < 2500)) ||
     (voice && !voice.paused && !voice.ended)
   )
     return;
@@ -1503,7 +1508,7 @@ export function playBanter(turns: BanterTurn[]) {
   banterPlaying = true;
   mix();
   function turn(i: number) {
-    if (i >= turns.length || document.hidden || localStorage.chatter === "off")
+    if (i >= turns.length || document.hidden || (!replay && localStorage.chatter === "off"))
       return cancelBanter();
     const line = turns[i];
     window.dispatchEvent(
